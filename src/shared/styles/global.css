@@ -1,0 +1,33 @@
+@import "bootstrap/dist/css/bootstrap.min.css";
+
+:root {
+  color-scheme: light;
+  font-family: "Segoe UI", "Helvetica Neue", Helvetica, sans-serif;
+  --app-bg: #f4f1ea;
+  --app-surface: #fffdf8;
+  --app-border: rgba(27, 31, 35, 0.12);
+  --app-copy: #21313c;
+  --app-muted: #5e6a73;
+  --app-accent: #0c6c68;
+  --app-accent-strong: #084b49;
+  --admin-bg: #f5f0e7;
+  --admin-panel: #fffaf0;
+  --admin-ink: #132a33;
+  --public-hero: linear-gradient(135deg, #f6edd8 0%, #dfeee4 100%);
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  background: var(--app-bg);
+  color: var(--app-copy);
+}
+
+#root {
+  min-height: 100vh;
+}
+
+a {
+  color: inherit;
+}

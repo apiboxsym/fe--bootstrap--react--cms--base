@@ -1,0 +1,45 @@
+import { NavLink, Outlet } from 'react-router-dom'
+import { useAdminAuth } from '@admin/auth/useAdminAuth'
+
+export function AdminLayout() {
+  const { logout, user } = useAdminAuth()
+
+  return (
+    <div className="admin-app-shell">
+      <div className="container-fluid">
+        <div className="row min-vh-100">
+          <aside className="admin-sidebar col-12 col-lg-3 col-xl-2 p-4">
+            <div className="mb-4">
+              <p className="text-uppercase small mb-2 opacity-75">CMS Admin</p>
+              <h1 className="h4 mb-0">Operations Console</h1>
+              {user?.email ? (
+                <p className="small opacity-75 mt-2 mb-0">{user.email}</p>
+              ) : null}
+            </div>
+
+            <nav className="nav nav-pills flex-column gap-2">
+              <NavLink className="nav-link rounded-3 px-3 py-2" to="/">
+                Dashboard
+              </NavLink>
+              <NavLink className="nav-link rounded-3 px-3 py-2" to="/resources">
+                Resources
+              </NavLink>
+            </nav>
+
+            <button
+              className="btn btn-outline-light mt-4"
+              type="button"
+              onClick={logout}
+            >
+              Log out
+            </button>
+          </aside>
+
+          <main className="col-12 col-lg-9 col-xl-10 p-4 p-xl-5">
+            <Outlet />
+          </main>
+        </div>
+      </div>
+    </div>
+  )
+}

@@ -1,0 +1,32 @@
+{
+  "name": "apiboxsym-fe-cms-base",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --mode public",
+    "dev:public": "vite --mode public",
+    "dev:admin": "vite --mode admin",
+    "build": "npm run build:public && npm run build:admin",
+    "build:public": "tsc -b && vite build --mode public",
+    "build:admin": "tsc -b && vite build --mode admin",
+    "preview:public": "vite preview --outDir dist/public",
+    "preview:admin": "vite preview --outDir dist/admin",
+    "lint": "oxlint"
+  },
+  "dependencies": {
+    "bootstrap": "^5.3.8",
+    "react": "^19.2.7",
+    "react-dom": "^19.2.7",
+    "react-router-dom": "^7.9.4"
+  },
+  "devDependencies": {
+    "@types/node": "^24.13.2",
+    "@types/react": "^19.2.17",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^6.0.3",
+    "oxlint": "^1.71.0",
+    "typescript": "~6.0.2",
+    "vite": "^8.1.1"
+  }
+}
