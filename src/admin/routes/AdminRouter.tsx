@@ -1,9 +1,9 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
-import { AdminLayout } from '@admin/components/AdminLayout'
-import { AdminRoute } from '@admin/components/AdminRoute'
-import { DashboardPage } from '@admin/pages/DashboardPage'
-import { LoginPage } from '@admin/pages/LoginPage'
-import { ResourcesPage } from '@admin/pages/ResourcesPage'
+import { AdminLayout } from '../components/AdminLayout'
+import { AdminRoute } from '../components/AdminRoute'
+import { DashboardPage } from '../pages/DashboardPage'
+import { ArticlesPage } from '../pages/ArticlesPage'
+import { LoginPage } from '../pages/LoginPage'
 
 export function AdminRouter() {
   return (
@@ -12,7 +12,7 @@ export function AdminRouter() {
       <Route element={<AdminRoute />}>
         <Route element={<AdminLayout />}>
           <Route index element={<DashboardPage />} />
-          <Route path="/resources" element={<ResourcesPage />} />
+          <Route path="/articles" element={<ArticlesPage />} />
         </Route>
       </Route>
       <Route path="*" element={<Navigate replace to="/" />} />

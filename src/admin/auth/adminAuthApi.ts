@@ -1,5 +1,5 @@
-import { createHttpClient } from '@shared/api/httpClient'
-import type { AdminAuthMode, AppEnv } from '@shared/config/env'
+import { createHttpClient } from '../../shared/api/httpClient'
+import type { AdminAuthMode, AppEnv } from '../../shared/config/env'
 
 export type LoginPayload = {
   email: string

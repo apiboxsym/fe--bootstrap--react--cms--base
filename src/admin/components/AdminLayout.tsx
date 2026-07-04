@@ -1,5 +1,5 @@
 import { NavLink, Outlet } from 'react-router-dom'
-import { useAdminAuth } from '@admin/auth/useAdminAuth'
+import { useAdminAuth } from '../auth/useAdminAuth'
 
 export function AdminLayout() {
   const { logout, user } = useAdminAuth()
@@ -21,8 +21,8 @@ export function AdminLayout() {
               <NavLink className="nav-link rounded-3 px-3 py-2" to="/">
                 Dashboard
               </NavLink>
-              <NavLink className="nav-link rounded-3 px-3 py-2" to="/resources">
-                Resources
+              <NavLink className="nav-link rounded-3 px-3 py-2" to="/articles">
+                Articles
               </NavLink>
             </nav>
 

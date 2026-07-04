@@ -1,5 +1,5 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
-import { useAdminAuth } from '@admin/auth/useAdminAuth'
+import { useAdminAuth } from '../auth/useAdminAuth'
 
 export function AdminRoute() {
   const location = useLocation()

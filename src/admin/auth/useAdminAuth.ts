@@ -1,5 +1,5 @@
 import { useContext } from 'react'
-import { AdminAuthContext } from '@admin/auth/adminAuthContextValue'
+import { AdminAuthContext } from './adminAuthContextValue'
 
 export function useAdminAuth() {
   const context = useContext(AdminAuthContext)

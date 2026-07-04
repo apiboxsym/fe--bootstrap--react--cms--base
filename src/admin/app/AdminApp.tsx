@@ -1,6 +1,6 @@
 import { BrowserRouter } from 'react-router-dom'
-import { AdminAuthProvider } from '@admin/auth/AdminAuthContext'
-import { AdminRouter } from '@admin/routes/AdminRouter'
+import { AdminAuthProvider } from '../auth/AdminAuthContext'
+import { AdminRouter } from '../routes/AdminRouter'
 
 export function AdminApp() {
   return (

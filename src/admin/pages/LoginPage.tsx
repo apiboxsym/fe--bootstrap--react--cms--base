@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { useAdminAuth } from '@admin/auth/useAdminAuth'
-import { getAppEnv } from '@shared/config/env'
+import { useAdminAuth } from '../auth/useAdminAuth'
+import { getAppEnv } from '../../shared/config/env'
 
 type LocationState = {
   from?: string

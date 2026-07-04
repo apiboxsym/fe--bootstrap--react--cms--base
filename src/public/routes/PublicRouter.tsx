@@ -1,6 +1,6 @@
 import { Route, Routes } from 'react-router-dom'
-import { PublicLayout } from '@public/components/PublicLayout'
-import { HomePage } from '@public/pages/HomePage'
+import { PublicLayout } from '../components/PublicLayout'
+import { HomePage } from '../pages/HomePage'
 
 export function PublicRouter() {
   return (

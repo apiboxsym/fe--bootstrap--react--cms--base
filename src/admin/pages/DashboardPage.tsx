@@ -1,4 +1,4 @@
-import { useAdminAuth } from '@admin/auth/useAdminAuth'
+import { useAdminAuth } from '../auth/useAdminAuth'
 
 const dashboardCards = [
   {
@@ -6,8 +6,8 @@ const dashboardCards = [
     body: 'Route guards, login flow, and session bootstrap are isolated inside the admin app.',
   },
   {
-    title: 'Ready for CRUD',
-    body: 'Shared transport and config layers are in place for the first resource implementation.',
+    title: 'Articles Ready',
+    body: 'The first protected CRUD resource now reads the article collection using the authenticated API contract.',
   },
   {
     title: 'Workflow Capacity',
@@ -28,8 +28,8 @@ export function DashboardPage() {
             </p>
             <h2 className="display-6 mb-2">Operational baseline</h2>
             <p className="text-secondary mb-0">
-              This shell is the starting point for the first authenticated CRUD
-              resource and future custom workflows.
+              This shell now includes the first authenticated CRUD resource and
+              leaves room for future custom workflows.
             </p>
             {user?.email ? (
               <p className="small text-secondary mb-0 mt-3">

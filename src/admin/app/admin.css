@@ -37,3 +37,12 @@
   border: 1px solid rgba(19, 42, 51, 0.12);
   box-shadow: 0 24px 50px rgba(19, 42, 51, 0.12);
 }
+
+.admin-callout {
+  max-width: 28rem;
+  padding: 0.875rem 1rem;
+  background: rgba(12, 108, 104, 0.08);
+  border: 1px solid rgba(12, 108, 104, 0.16);
+  border-radius: 0.875rem;
+  color: var(--admin-ink);
+}

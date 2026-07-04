@@ -8,16 +8,16 @@ import {
   clearAdminSession,
   readAdminSession,
   writeAdminSession,
-} from '@admin/auth/adminSessionStore'
+} from './adminSessionStore'
 import {
   createAdminAuthApi,
   type AdminUser,
-} from '@admin/auth/adminAuthApi'
+} from './adminAuthApi'
 import {
   AdminAuthContext,
   type AdminAuthContextValue,
-} from '@admin/auth/adminAuthContextValue'
-import { getAppEnv } from '@shared/config/env'
+} from './adminAuthContextValue'
+import { getAppEnv } from '../../shared/config/env'
 
 type AuthStatus = 'checking' | 'authenticated' | 'anonymous'
 

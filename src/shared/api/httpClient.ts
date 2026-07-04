@@ -1,5 +1,5 @@
-import type { HttpClientOptions } from '@shared/types/http'
-import { HttpError } from '@shared/types/http'
+import type { HttpClientOptions } from '../types/http'
+import { HttpError } from '../types/http'
 
 function isAbsoluteUrl(path: string): boolean {
   return /^https?:\/\//i.test(path)

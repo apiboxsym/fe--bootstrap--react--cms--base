@@ -1,5 +1,5 @@
 import { createContext } from 'react'
-import type { AdminUser, LoginPayload } from '@admin/auth/adminAuthApi'
+import type { AdminUser, LoginPayload } from './adminAuthApi'
 
 type AuthStatus = 'checking' | 'authenticated' | 'anonymous'
 
