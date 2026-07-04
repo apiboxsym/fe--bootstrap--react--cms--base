@@ -35,7 +35,7 @@ export function AdminLayout() {
             </button>
           </aside>
 
-          <main className="col-12 col-lg-9 col-xl-10 p-4 p-xl-5">
+          <main className="col-12 col-lg-9 col-xl-10 p-3 p-lg-4 p-xl-4">
             <Outlet />
           </main>
         </div>

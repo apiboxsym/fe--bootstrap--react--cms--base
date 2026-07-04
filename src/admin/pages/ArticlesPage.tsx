@@ -1,23 +1,44 @@
-import { useEffect, useMemo, useState } from 'react'
-import { createArticlesApi, type ArticleRecord } from '../features/articles/articlesApi'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { Link, useSearchParams } from 'react-router-dom'
+import {
+  createArticlesApi,
+  type ArticleRecord,
+} from '../features/articles/articlesApi'
+import {
+  parseArticleIdFromIri,
+  type ArticleListingMode,
+} from '../features/articles/articlesApiHelpers'
 import { useAdminAuth } from '../auth/useAdminAuth'
 import { HttpError } from '../../shared/types/http'
 
 type ArticleFilterState = {
   title: string
   type: string
-  parentId: string
-  status: string
   publicationStatus: string
+}
+
+type BreadcrumbItem = {
+  id: string
+  title: string
+}
+
+type ChildMenuState = {
+  articleId: string
+  top: number
+  left: number
 }
 
 const initialFilters: ArticleFilterState = {
   title: '',
   type: '',
-  parentId: '',
-  status: '',
   publicationStatus: '',
 }
+
+const listingModeOptions: Array<{ value: ArticleListingMode; label: string }> = [
+  { value: 'cursor', label: 'Cursor listing' },
+  { value: 'position', label: 'Position order' },
+]
 
 const articleTypeOptions = [
   { value: '', label: 'All types' },
@@ -26,20 +47,18 @@ const articleTypeOptions = [
   { value: 'external_url', label: 'External URL' },
 ]
 
-const articleStatusOptions = [
-  { value: '', label: 'Any status' },
-  { value: '1', label: 'New' },
-  { value: '2', label: 'Active' },
-  { value: '3', label: 'In review' },
-  { value: '4', label: 'Deleted' },
-]
-
 const publicationStatusOptions = [
   { value: '', label: 'Any publication state' },
   { value: '1', label: 'Draft' },
   { value: '2', label: 'Published' },
   { value: '3', label: 'Archived' },
 ]
+
+const childTypeOptions = [
+  { value: 'section', label: 'Section' },
+  { value: 'page', label: 'Page' },
+  { value: 'external_url', label: 'External URL' },
+] as const
 
 function formatDate(value?: string | null): string {
   if (!value) {
@@ -55,11 +74,7 @@ function formatDate(value?: string | null): string {
 }
 
 function formatParent(value?: string | null): string {
-  if (!value) {
-    return 'Root'
-  }
-
-  return value
+  return value || 'Root'
 }
 
 function getErrorMessage(error: unknown): string {
@@ -74,19 +89,40 @@ function getErrorMessage(error: unknown): string {
   return 'Failed to load articles.'
 }
 
+function buildDeleteConfirmMessage(selectedCount: number, includesSection: boolean): string {
+  if (includesSection) {
+    return `Delete ${selectedCount} selected items? selected sections will remove all descendants`
+  }
+
+  return `Delete ${selectedCount} selected items?`
+}
+
 export function ArticlesPage() {
   const { token } = useAdminAuth()
   const articlesApi = useMemo(() => createArticlesApi(), [])
+  const [searchParams, setSearchParams] = useSearchParams()
+  const currentParentId = searchParams.get('parentId') ?? ''
+  const [listingMode, setListingMode] = useState<ArticleListingMode>('cursor')
   const [filters, setFilters] = useState<ArticleFilterState>(initialFilters)
   const [articles, setArticles] = useState<ArticleRecord[]>([])
+  const [breadcrumbs, setBreadcrumbs] = useState<BreadcrumbItem[]>([])
   const [totalItems, setTotalItems] = useState(0)
   const [loading, setLoading] = useState(false)
+  const [loadingMore, setLoadingMore] = useState(false)
+  const [movingArticleIri, setMovingArticleIri] = useState<string>()
+  const [deleting, setDeleting] = useState(false)
   const [error, setError] = useState<string>()
+  const [nextPagePath, setNextPagePath] = useState<string>()
+  const [reloadNonce, setReloadNonce] = useState(0)
+  const [selectedIds, setSelectedIds] = useState<string[]>([])
+  const [childMenu, setChildMenu] = useState<ChildMenuState | null>(null)
+  const childMenuRef = useRef<HTMLDivElement | null>(null)
 
   useEffect(() => {
     if (!token) {
       setArticles([])
       setTotalItems(0)
+      setNextPagePath(undefined)
       setError('Admin session is missing a bearer token.')
       return
     }
@@ -95,23 +131,50 @@ export function ArticlesPage() {
     setLoading(true)
     setError(undefined)
 
-    void articlesApi
-      .getCollection(token, {
-        title: filters.title,
-        type: filters.type,
-        parentId: filters.parentId,
-        status: filters.status,
-        publicationStatus: filters.publicationStatus,
-        page: 1,
-      })
-      .then((response) => {
-        if (cancelled) {
-          return
+    const loadArticles = async () => {
+      const collection = await articlesApi.getCollection(
+        token,
+        {
+          title: filters.title,
+          type: filters.type,
+          parentId: currentParentId || undefined,
+          status: '2',
+          publicationStatus: filters.publicationStatus,
+        },
+        undefined,
+        listingMode,
+      )
+
+      let nextBreadcrumbs: BreadcrumbItem[] = []
+
+      if (currentParentId) {
+        const chain: BreadcrumbItem[] = []
+        let cursorId: string | null = currentParentId
+
+        while (cursorId) {
+          const currentArticle = await articlesApi.getOne(token, cursorId)
+          chain.unshift({
+            id: cursorId,
+            title: currentArticle.title,
+          })
+          cursorId = parseArticleIdFromIri(currentArticle.parent)
         }
 
-        setArticles(response.member)
-        setTotalItems(response.totalItems)
-      })
+        nextBreadcrumbs = chain
+      }
+
+      if (cancelled) {
+        return
+      }
+
+      setArticles(collection.member)
+      setTotalItems(collection.totalItems)
+      setNextPagePath(listingMode === 'cursor' ? collection.view?.next : undefined)
+      setBreadcrumbs(nextBreadcrumbs)
+      setSelectedIds([])
+    }
+
+    void loadArticles()
       .catch((loadError: unknown) => {
         if (cancelled) {
           return
@@ -119,6 +182,9 @@ export function ArticlesPage() {
 
         setArticles([])
         setTotalItems(0)
+        setNextPagePath(undefined)
+        setBreadcrumbs([])
+        setSelectedIds([])
         setError(getErrorMessage(loadError))
       })
       .finally(() => {
@@ -130,33 +196,248 @@ export function ArticlesPage() {
     return () => {
       cancelled = true
     }
-  }, [articlesApi, filters, token])
+  }, [articlesApi, currentParentId, filters, listingMode, reloadNonce, token])
+
+  useEffect(() => {
+    if (!childMenu) {
+      return
+    }
+
+    function handlePointerDown(event: MouseEvent) {
+      const target = event.target
+      if (!(target instanceof Node)) {
+        return
+      }
+
+      if (childMenuRef.current?.contains(target)) {
+        return
+      }
+
+      setChildMenu(null)
+    }
+
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setChildMenu(null)
+      }
+    }
+
+    function handleViewportChange() {
+      setChildMenu(null)
+    }
+
+    document.addEventListener('mousedown', handlePointerDown)
+    window.addEventListener('scroll', handleViewportChange, true)
+    window.addEventListener('resize', handleViewportChange)
+    document.addEventListener('keydown', handleEscape)
+
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown)
+      window.removeEventListener('scroll', handleViewportChange, true)
+      window.removeEventListener('resize', handleViewportChange)
+      document.removeEventListener('keydown', handleEscape)
+    }
+  }, [childMenu])
+
+  const visibleIds = articles.map((article) => article['@id'])
+  const allVisibleSelected =
+    visibleIds.length > 0 && visibleIds.every((id) => selectedIds.includes(id))
+
+  async function handleLoadMore() {
+    if (!token || listingMode !== 'cursor' || !nextPagePath || loading || loadingMore) {
+      return
+    }
+
+    setLoadingMore(true)
+    setError(undefined)
+
+    try {
+      const response = await articlesApi.getCollection(token, undefined, nextPagePath)
+      setArticles((current) => [...current, ...response.member])
+      setTotalItems(response.totalItems)
+      setNextPagePath(response.view?.next)
+    } catch (loadError) {
+      setError(getErrorMessage(loadError))
+    } finally {
+      setLoadingMore(false)
+    }
+  }
+
+  async function handleMove(articleIri: string, direction: 'up' | 'down') {
+    if (!token || listingMode !== 'position' || loading || movingArticleIri || deleting) {
+      return
+    }
+
+    setMovingArticleIri(articleIri)
+    setError(undefined)
+
+    try {
+      await articlesApi.move(token, articleIri, direction)
+      setNextPagePath(undefined)
+      setReloadNonce((current) => current + 1)
+    } catch (moveError) {
+      setError(getErrorMessage(moveError))
+    } finally {
+      setMovingArticleIri(undefined)
+    }
+  }
+
+  async function softDeleteArticleTree(article: ArticleRecord): Promise<void> {
+    if (!token) {
+      return
+    }
+
+    if (article.type === 'section' && article.id) {
+      let nextPath: string | undefined
+
+      do {
+        const response = await articlesApi.getCollection(
+          token,
+          nextPath
+            ? undefined
+            : {
+                parentId: article.id,
+                status: '2',
+              },
+          nextPath,
+        )
+
+        for (const child of response.member) {
+          await softDeleteArticleTree(child)
+        }
+
+        nextPath = response.view?.next
+      } while (nextPath)
+    }
+
+    await articlesApi.patch(token, article['@id'], {
+      status: 4,
+      deletedAt: new Date().toISOString(),
+    })
+  }
+
+  async function deleteArticles(targetArticles: ArticleRecord[]) {
+    if (!token || targetArticles.length === 0 || deleting) {
+      return
+    }
+
+    const includesSection = targetArticles.some((article) => article.type === 'section')
+    const confirmed = window.confirm(
+      buildDeleteConfirmMessage(targetArticles.length, includesSection),
+    )
+
+    if (!confirmed) {
+      return
+    }
+
+    setDeleting(true)
+    setError(undefined)
+
+    try {
+      for (const article of targetArticles) {
+        await softDeleteArticleTree(article)
+      }
+
+      setSelectedIds([])
+      setReloadNonce((current) => current + 1)
+    } catch (deleteError) {
+      setError(getErrorMessage(deleteError))
+    } finally {
+      setDeleting(false)
+    }
+  }
+
+  function handleToggleChildMenu(
+    event: React.MouseEvent<HTMLButtonElement>,
+    articleId: string,
+  ) {
+    const rect = event.currentTarget.getBoundingClientRect()
+
+    setChildMenu((current) =>
+      current?.articleId === articleId
+        ? null
+        : {
+            articleId,
+            top: rect.bottom + 6,
+            left: rect.right,
+          },
+    )
+  }
 
   return (
-    <div className="d-grid gap-4">
+    <>
+      <div className="admin-articles-page d-grid gap-4">
       <section className="admin-panel p-4 p-lg-5">
         <div className="d-flex flex-column flex-xl-row gap-3 justify-content-between align-items-xl-end">
           <div>
-            <p className="text-uppercase small text-secondary mb-2">
-              Articles
-            </p>
+            <p className="text-uppercase small text-secondary mb-2">Articles</p>
             <h2 className="h3 mb-2">Reference CRUD resource</h2>
             <p className="text-secondary mb-0">
               The first admin resource is now wired to the protected article
-              collection. It uses JWT, IRI-based relations, and server-driven
-              ordering.
+              collection. Editor flows live on dedicated routes.
             </p>
           </div>
 
-          <div className="admin-callout small">
-            Query rules: `parent` in write payloads uses IRI, `parentId` in
-            collection filters uses raw UUID.
+          <div className="d-flex gap-2 align-items-start">
+            <div className="admin-callout small">
+              Query rules: grid loads only active records. Child navigation uses
+              current parent UUID in the backend request and stores parent UUID in
+              create forms.
+            </div>
+            <Link className="btn btn-dark" to="/articles/new?type=section">
+              New section
+            </Link>
           </div>
         </div>
       </section>
 
       <section className="admin-panel p-4">
+        <div className="d-flex flex-wrap gap-2 align-items-center mb-3">
+          <Link
+            className={`text-decoration-none ${!currentParentId ? 'fw-semibold' : ''}`}
+            to="/articles"
+          >
+            Root
+          </Link>
+          {breadcrumbs.map((breadcrumb, index) => (
+            <div className="d-flex gap-2 align-items-center" key={breadcrumb.id}>
+              <span className="text-secondary">{'>'}</span>
+              {index === breadcrumbs.length - 1 ? (
+                <span className="fw-semibold">{breadcrumb.title}</span>
+              ) : (
+                <Link
+                  className="text-decoration-none"
+                  to={`/articles?parentId=${breadcrumb.id}`}
+                >
+                  {breadcrumb.title}
+                </Link>
+              )}
+            </div>
+          ))}
+        </div>
+
         <div className="row g-3">
+          <div className="col-12 col-md-6 col-xl-2">
+            <label className="form-label" htmlFor="article-listing-mode">
+              Listing mode
+            </label>
+            <select
+              id="article-listing-mode"
+              className="form-select"
+              value={listingMode}
+              onChange={(event) => {
+                setListingMode(event.target.value as ArticleListingMode)
+                setNextPagePath(undefined)
+              }}
+            >
+              {listingModeOptions.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
           <div className="col-12 col-xl-4">
             <label className="form-label" htmlFor="article-title">
               Title
@@ -166,10 +447,7 @@ export function ArticlesPage() {
               className="form-control"
               value={filters.title}
               onChange={(event) =>
-                setFilters((current) => ({
-                  ...current,
-                  title: event.target.value,
-                }))
+                setFilters((current) => ({ ...current, title: event.target.value }))
               }
               placeholder="Search by title"
               type="text"
@@ -185,55 +463,10 @@ export function ArticlesPage() {
               className="form-select"
               value={filters.type}
               onChange={(event) =>
-                setFilters((current) => ({
-                  ...current,
-                  type: event.target.value,
-                }))
+                setFilters((current) => ({ ...current, type: event.target.value }))
               }
             >
               {articleTypeOptions.map((option) => (
-                <option key={option.value || 'all'} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="col-12 col-md-6 col-xl-3">
-            <label className="form-label" htmlFor="article-parent-id">
-              Parent UUID
-            </label>
-            <input
-              id="article-parent-id"
-              className="form-control"
-              value={filters.parentId}
-              onChange={(event) =>
-                setFilters((current) => ({
-                  ...current,
-                  parentId: event.target.value,
-                }))
-              }
-              placeholder="UUID only, not /api/articles/{id}"
-              type="text"
-            />
-          </div>
-
-          <div className="col-12 col-md-6 col-xl-2">
-            <label className="form-label" htmlFor="article-status">
-              Status
-            </label>
-            <select
-              id="article-status"
-              className="form-select"
-              value={filters.status}
-              onChange={(event) =>
-                setFilters((current) => ({
-                  ...current,
-                  status: event.target.value,
-                }))
-              }
-            >
-              {articleStatusOptions.map((option) => (
                 <option key={option.value || 'all'} value={option.value}>
                   {option.label}
                 </option>
@@ -269,17 +502,43 @@ export function ArticlesPage() {
           <button
             className="btn btn-outline-secondary"
             type="button"
-            onClick={() => setFilters(initialFilters)}
+            onClick={() => {
+              setListingMode('cursor')
+              setFilters(initialFilters)
+              setNextPagePath(undefined)
+              setSearchParams(currentParentId ? { parentId: currentParentId } : {})
+            }}
           >
             Reset filters
+          </button>
+          <button
+            className="btn btn-outline-danger"
+            type="button"
+            disabled={selectedIds.length === 0 || deleting || loading}
+            onClick={() =>
+              deleteArticles(
+                articles.filter((article) => selectedIds.includes(article['@id'])),
+              )
+            }
+          >
+            Delete selected
           </button>
           <span className="small text-secondary">
             Results: {loading ? 'Loading...' : totalItems}
           </span>
+          <span className="small text-secondary">
+            Mode:{' '}
+            {listingMode === 'cursor'
+              ? 'cursor pagination via Hydra `view.next`'
+              : 'business order by `position asc`'}
+          </span>
+          <span className="small text-secondary">
+            Scope: {currentParentId ? 'children of current section' : 'root sections'}
+          </span>
         </div>
       </section>
 
-      <section className="admin-panel overflow-hidden">
+      <section className="admin-panel admin-articles-grid">
         {error ? (
           <div className="p-4">
             <div className="alert alert-danger mb-0" role="alert">
@@ -292,48 +551,142 @@ export function ArticlesPage() {
           <table className="table align-middle mb-0">
             <thead>
               <tr>
-                <th className="ps-4">Title</th>
+                <th className="ps-4">
+                  <input
+                    type="checkbox"
+                    checked={allVisibleSelected}
+                    onChange={(event) =>
+                      setSelectedIds(
+                        event.target.checked ? visibleIds : [],
+                      )
+                    }
+                  />
+                </th>
+                <th>Title</th>
                 <th>Type</th>
                 <th>Parent</th>
-                <th>Status</th>
                 <th>Publication</th>
                 <th>Position</th>
                 <th>Published</th>
-                <th className="pe-4">IRI</th>
+                <th className="pe-4 text-end">Actions</th>
               </tr>
             </thead>
             <tbody>
               {articles.length === 0 && !loading ? (
                 <tr>
                   <td className="px-4 py-4 text-secondary" colSpan={8}>
-                    No articles matched the current filters.
+                    {currentParentId
+                      ? 'No child articles matched the current filters.'
+                      : 'No root sections matched the current filters.'}
                   </td>
                 </tr>
               ) : null}
 
-              {articles.map((article) => (
-                <tr key={article['@id']}>
-                  <td className="ps-4">
-                    <div className="fw-semibold">{article.title}</div>
-                    <div className="small text-secondary">
-                      {article.slug || 'Slug will be generated by backend'}
-                    </div>
-                  </td>
-                  <td>{article.type || 'Unknown'}</td>
-                  <td className="small text-secondary">
-                    {formatParent(article.parent)}
-                  </td>
-                  <td>{article.status ?? 'Not set'}</td>
-                  <td>{article.publicationStatus ?? 'Not set'}</td>
-                  <td>{article.position ?? 'Not set'}</td>
-                  <td className="small text-secondary">
-                    {formatDate(article.publishedAt)}
-                  </td>
-                  <td className="pe-4 small">
-                    <code>{article['@id']}</code>
-                  </td>
-                </tr>
-              ))}
+              {articles.map((article) => {
+                const articleId = article.id ?? article['@id'].split('/').pop()
+                const isSection = article.type === 'section'
+
+                return (
+                  <tr key={article['@id']}>
+                    <td className="ps-4">
+                      <input
+                        type="checkbox"
+                        checked={selectedIds.includes(article['@id'])}
+                        onChange={(event) =>
+                          setSelectedIds((current) =>
+                            event.target.checked
+                              ? [...current, article['@id']]
+                              : current.filter((id) => id !== article['@id']),
+                          )
+                        }
+                      />
+                    </td>
+                    <td>
+                      {isSection && articleId ? (
+                        <Link
+                          className="text-decoration-none fw-semibold"
+                          to={`/articles?parentId=${articleId}`}
+                        >
+                          {article.title}
+                        </Link>
+                      ) : articleId ? (
+                        <Link
+                          className="text-decoration-none fw-semibold"
+                          to={`/articles/${articleId}`}
+                        >
+                          {article.title}
+                        </Link>
+                      ) : (
+                        <span className="fw-semibold">{article.title}</span>
+                      )}
+                      <div className="small text-secondary">
+                        {article.slug || 'Slug will be generated by backend'}
+                      </div>
+                    </td>
+                    <td>{article.type || 'Unknown'}</td>
+                    <td className="small text-secondary">
+                      {formatParent(article.parent)}
+                    </td>
+                    <td>{article.publicationStatus ?? 'Not set'}</td>
+                    <td>{article.position ?? 'Not set'}</td>
+                    <td className="small text-secondary">
+                      {formatDate(article.publishedAt)}
+                    </td>
+                    <td className="pe-4">
+                      <div className="d-flex justify-content-end flex-wrap gap-2">
+                        {articleId ? (
+                          <Link
+                            className="btn btn-sm btn-outline-secondary"
+                            to={`/articles/${articleId}`}
+                          >
+                            Edit
+                          </Link>
+                        ) : null}
+
+                        <button
+                          className="btn btn-sm btn-outline-danger"
+                          type="button"
+                          disabled={deleting || loading}
+                          onClick={() => deleteArticles([article])}
+                        >
+                          Delete
+                        </button>
+
+                        {isSection && articleId ? (
+                          <button
+                            className="btn btn-sm btn-dark"
+                            type="button"
+                            onClick={(event) => handleToggleChildMenu(event, articleId)}
+                          >
+                            Add child
+                          </button>
+                        ) : null}
+
+                        {listingMode === 'position' ? (
+                          <>
+                            <button
+                              className="btn btn-sm btn-outline-secondary"
+                              type="button"
+                              disabled={loading || movingArticleIri === article['@id']}
+                              onClick={() => handleMove(article['@id'], 'up')}
+                            >
+                              Up
+                            </button>
+                            <button
+                              className="btn btn-sm btn-outline-secondary"
+                              type="button"
+                              disabled={loading || movingArticleIri === article['@id']}
+                              onClick={() => handleMove(article['@id'], 'down')}
+                            >
+                              Down
+                            </button>
+                          </>
+                        ) : null}
+                      </div>
+                    </td>
+                  </tr>
+                )
+              })}
 
               {loading ? (
                 <tr>
@@ -345,7 +698,58 @@ export function ArticlesPage() {
             </tbody>
           </table>
         </div>
+
+        <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 p-4 border-top">
+          <div className="small text-secondary">
+            {articles.length > 0
+              ? `Loaded ${articles.length} of ${totalItems} articles`
+              : 'No loaded articles yet'}
+          </div>
+
+          <button
+            className="btn btn-dark"
+            type="button"
+            onClick={handleLoadMore}
+            disabled={
+              listingMode !== 'cursor' || !nextPagePath || loading || loadingMore
+            }
+          >
+            {listingMode !== 'cursor'
+              ? 'Cursor navigation disabled'
+              : loadingMore
+                ? 'Loading more...'
+                : nextPagePath
+                  ? 'Load next slice'
+                  : 'No more results'}
+          </button>
+        </div>
       </section>
-    </div>
+      </div>
+
+      {childMenu
+        ? createPortal(
+            <div
+              ref={childMenuRef}
+              className="admin-actions-menu__panel is-floating"
+              style={{
+                top: `${childMenu.top}px`,
+                left: `${childMenu.left}px`,
+              }}
+            >
+              {childTypeOptions.map((option) => (
+                <Link
+                  className="admin-actions-menu__link"
+                  key={option.value}
+                  to={`/articles/new?type=${option.value}&parent=${encodeURIComponent(childMenu.articleId)}`}
+                  onClick={() => setChildMenu(null)}
+                >
+                  {option.label}
+                </Link>
+              ))}
+            </div>,
+            document.body,
+          )
+        : null}
+    </>
   )
 }

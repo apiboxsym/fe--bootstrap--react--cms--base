@@ -1,5 +1,5 @@
-import type { HttpClientOptions } from '../types/http'
-import { HttpError } from '../types/http'
+import type { HttpClientOptions } from '../types/http.ts'
+import { HttpError } from '../types/http.ts'
 
 function isAbsoluteUrl(path: string): boolean {
   return /^https?:\/\//i.test(path)
@@ -17,12 +17,16 @@ function joinUrl(baseUrl: string, path: string): string {
 
 async function parseResponse(response: Response): Promise<unknown> {
   const contentType = response.headers.get('content-type') ?? ''
+  const normalizedContentType = contentType.toLowerCase()
 
-  if (contentType.includes('application/json')) {
+  if (
+    normalizedContentType.includes('application/json') ||
+    normalizedContentType.includes('application/ld+json')
+  ) {
     return response.json()
   }
 
-  if (contentType.startsWith('text/')) {
+  if (normalizedContentType.startsWith('text/')) {
     return response.text()
   }
 

@@ -1,0 +1,174 @@
+import type { ArticleRecord, ArticleType } from './articlesApi'
+import type { ArticleUpsertPayload } from './articlesApiHelpers'
+
+function buildParentIriFromId(articleId: string): string {
+  return `/api/articles/${articleId.replace(/^\/+|\/+$/g, '')}`
+}
+
+function parseParentIdFromIri(articleIri?: string | null): string | null {
+  if (!articleIri) {
+    return null
+  }
+
+  const match = articleIri.match(/\/api\/articles\/([^/]+)\/?$/)
+  return match?.[1] ?? null
+}
+
+export type ArticleFormState = {
+  articleIri?: string
+  title: string
+  preview: string
+  content: string
+  publishedAt: string
+  type: ArticleType
+  parent: string
+  slug: string
+  url: string
+  showPreviewOnHome: boolean
+  showContentOnHome: boolean
+  showInHorizontalMenu: boolean
+  showInVerticalMenu: boolean
+  showInFooterMenu: boolean
+  metaTitle: string
+  metaDescription: string
+  publicationStatus: string
+  status: string
+  deletedAt: string
+}
+
+export const emptyArticleFormState: ArticleFormState = {
+  articleIri: undefined,
+  title: '',
+  preview: '',
+  content: '',
+  publishedAt: '',
+  type: 'page',
+  parent: '',
+  slug: '',
+  url: '',
+  showPreviewOnHome: false,
+  showContentOnHome: false,
+  showInHorizontalMenu: false,
+  showInVerticalMenu: false,
+  showInFooterMenu: false,
+  metaTitle: '',
+  metaDescription: '',
+  publicationStatus: '1',
+  status: '2',
+  deletedAt: '',
+}
+
+export function createArticleFormState(article?: ArticleRecord): ArticleFormState {
+  if (!article) {
+    return { ...emptyArticleFormState }
+  }
+
+  return {
+    articleIri: article['@id'],
+    title: article.title ?? '',
+    preview: article.preview ?? '',
+    content: article.content ?? '',
+    publishedAt: article.publishedAt ?? '',
+    type: article.type ?? 'page',
+    parent: parseParentIdFromIri(article.parent) ?? '',
+    slug: article.slug ?? '',
+    url: article.url ?? '',
+    showPreviewOnHome: article.showPreviewOnHome ?? false,
+    showContentOnHome: article.showContentOnHome ?? false,
+    showInHorizontalMenu: article.showInHorizontalMenu ?? false,
+    showInVerticalMenu: article.showInVerticalMenu ?? false,
+    showInFooterMenu: article.showInFooterMenu ?? false,
+    metaTitle: article.metaTitle ?? '',
+    metaDescription: article.metaDescription ?? '',
+    publicationStatus: String(article.publicationStatus ?? 1),
+    status: String(article.status ?? 2),
+    deletedAt: article.deletedAt ?? '',
+  }
+}
+
+export function createNewArticleFormState(
+  type: ArticleType,
+  parentId?: string | null,
+): ArticleFormState {
+  const normalizedParentId = parseParentIdFromIri(parentId) ?? parentId ?? ''
+
+  return {
+    ...emptyArticleFormState,
+    type,
+    parent: normalizedParentId,
+  }
+}
+
+export function toArticleUpsertPayload(
+  form: ArticleFormState,
+): ArticleUpsertPayload {
+  return {
+    title: form.title,
+    preview: form.preview,
+    content: form.content,
+    publishedAt: form.publishedAt,
+    type: form.type,
+    parent: form.parent.trim() ? buildParentIriFromId(form.parent) : '',
+    slug: form.slug,
+    url: form.url,
+    showPreviewOnHome: form.showPreviewOnHome,
+    showContentOnHome: form.showContentOnHome,
+    showInHorizontalMenu: form.showInHorizontalMenu,
+    showInVerticalMenu: form.showInVerticalMenu,
+    showInFooterMenu: form.showInFooterMenu,
+    metaTitle: form.metaTitle,
+    metaDescription: form.metaDescription,
+    publicationStatus: Number(form.publicationStatus),
+    status: Number(form.status),
+    deletedAt: form.deletedAt,
+  }
+}
+
+export function buildSoftDeleteFormState(
+  form: ArticleFormState,
+  deletedAt: string,
+): ArticleFormState {
+  return {
+    ...form,
+    status: '4',
+    deletedAt,
+  }
+}
+
+export function buildRestoreFormState(form: ArticleFormState): ArticleFormState {
+  return {
+    ...form,
+    status: '2',
+    deletedAt: '',
+  }
+}
+
+export function validateArticleFormState(
+  form: ArticleFormState,
+  articles: ArticleRecord[],
+): string | null {
+  if (!form.title.trim()) {
+    return 'Title is required.'
+  }
+
+  if (!form.parent.trim() && form.type !== 'section') {
+    return 'Root articles must use type `section`.'
+  }
+
+  if (form.type === 'external_url' && !form.url.trim()) {
+    return 'External URL articles require the `url` field.'
+  }
+
+  if (form.parent.trim()) {
+    const parentArticle = articles.find((article) => {
+      const articleId = article.id ?? parseParentIdFromIri(article['@id'])
+      return articleId === form.parent.trim()
+    })
+
+    if (parentArticle && parentArticle.type && parentArticle.type !== 'section') {
+      return 'Selected parent must be a section.'
+    }
+  }
+
+  return null
+}

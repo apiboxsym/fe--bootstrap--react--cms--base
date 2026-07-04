@@ -20,6 +20,9 @@ Description: use one real entity to define page structure, API access patterns, 
 6. Keep the `public` application SSR-ready without implementing SSR yet.
 Description: structure public pages and features so SEO-oriented SSR can be introduced later without large-scale refactoring.
 
+7. Align the admin article list with cursor-based backend pagination.
+Description: replace page-based loading with Hydra `view.next` navigation and canonical `order[id]=desc` requests while keeping `parentId` as UUID.
+
 ## Open Questions
 
 1. Confirm deployment strategy.
@@ -33,3 +36,6 @@ Description: identify whether admin login returns `JWT`, cookie session, or anot
 
 4. Confirm the first CRUD resource.
 Description: choose the first entity that will serve as the baseline implementation for admin patterns.
+
+5. Confirm whether the admin article list also needs a separate business-order mode by `position`.
+Description: cursor pagination is canonical for the general list, but drag/drop or sibling-order management may still need a distinct `position`-ordered flow.

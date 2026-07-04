@@ -1,0 +1,287 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {
+  buildArticleCollectionPath,
+  buildArticleIriFromId,
+  buildArticleMovePath,
+  normalizeArticleUpsertPayload,
+  parseArticleIdFromIri,
+} from '../src/admin/features/articles/articlesApiHelpers.ts'
+import {
+  buildRestoreFormState,
+  buildSoftDeleteFormState,
+  createNewArticleFormState,
+  validateArticleFormState,
+} from '../src/admin/features/articles/articleFormTypes.ts'
+
+test('buildArticleCollectionPath uses cursor contract by default', () => {
+  const path = buildArticleCollectionPath({
+    type: 'page',
+    parentId: '01977a30-0000-7000-8000-000000000008',
+    publicationStatus: '2',
+  })
+
+  assert.equal(
+    path,
+    '/articles?type=page&parentId=01977a30-0000-7000-8000-000000000008&publicationStatus=2&order%5Bid%5D=desc',
+  )
+})
+
+test('buildArticleCollectionPath supports separate position mode', () => {
+  const path = buildArticleCollectionPath(
+    {
+      status: '2',
+      parentId: '01977a30-0000-7000-8000-000000000008',
+    },
+    'position',
+  )
+
+  assert.equal(
+    path,
+    '/articles?parentId=01977a30-0000-7000-8000-000000000008&status=2&order%5Bposition%5D=asc',
+  )
+})
+
+test('buildArticleMovePath appends move to article iri', () => {
+  assert.equal(
+    buildArticleMovePath('/api/articles/01977a30-0000-7000-8000-000000000008'),
+    '/api/articles/01977a30-0000-7000-8000-000000000008/move',
+  )
+})
+
+test('buildArticleMovePath trims trailing slash before appending move', () => {
+  assert.equal(
+    buildArticleMovePath('/api/articles/01977a30-0000-7000-8000-000000000008/'),
+    '/api/articles/01977a30-0000-7000-8000-000000000008/move',
+  )
+})
+
+test('normalizeArticleUpsertPayload keeps slug empty for backend generation', () => {
+  const payload = normalizeArticleUpsertPayload({
+    title: '  Example title  ',
+    type: 'page',
+    slug: '   ',
+    parent: '   ',
+    publishedAt: '   ',
+    deletedAt: '   ',
+  })
+
+  assert.deepEqual(payload, {
+    title: 'Example title',
+    preview: undefined,
+    content: undefined,
+    publishedAt: null,
+    type: 'page',
+    parent: null,
+    slug: '',
+    url: undefined,
+    showPreviewOnHome: false,
+    showContentOnHome: false,
+    showInHorizontalMenu: false,
+    showInVerticalMenu: false,
+    showInFooterMenu: false,
+    metaTitle: undefined,
+    metaDescription: undefined,
+    publicationStatus: undefined,
+    status: undefined,
+    deletedAt: null,
+  })
+})
+
+test('normalizeArticleUpsertPayload preserves explicit parent iri and booleans', () => {
+  const payload = normalizeArticleUpsertPayload({
+    title: 'Child page',
+    type: 'page',
+    parent: '/api/articles/01977a30-0000-7000-8000-000000000008',
+    showInHorizontalMenu: true,
+    showContentOnHome: true,
+    publicationStatus: 2,
+    status: 2,
+  })
+
+  assert.equal(
+    payload.parent,
+    '/api/articles/01977a30-0000-7000-8000-000000000008',
+  )
+  assert.equal(payload.showInHorizontalMenu, true)
+  assert.equal(payload.showContentOnHome, true)
+  assert.equal(payload.publicationStatus, 2)
+  assert.equal(payload.status, 2)
+})
+
+test('validateArticleFormState rejects non-section root records', () => {
+  const error = validateArticleFormState(
+    {
+      articleIri: undefined,
+      title: 'Root page',
+      preview: '',
+      content: '',
+      publishedAt: '',
+      type: 'page',
+      parent: '',
+      slug: '',
+      url: '',
+      showPreviewOnHome: false,
+      showContentOnHome: false,
+      showInHorizontalMenu: false,
+      showInVerticalMenu: false,
+      showInFooterMenu: false,
+      metaTitle: '',
+      metaDescription: '',
+      publicationStatus: '1',
+      status: '2',
+      deletedAt: '',
+    },
+    [],
+  )
+
+  assert.equal(error, 'Root articles must use type `section`.')
+})
+
+test('validateArticleFormState rejects external_url without url', () => {
+  const error = validateArticleFormState(
+    {
+      articleIri: undefined,
+      title: 'External link',
+      preview: '',
+      content: '',
+      publishedAt: '',
+      type: 'external_url',
+      parent: '/api/articles/root-section',
+      slug: '',
+      url: '',
+      showPreviewOnHome: false,
+      showContentOnHome: false,
+      showInHorizontalMenu: false,
+      showInVerticalMenu: false,
+      showInFooterMenu: false,
+      metaTitle: '',
+      metaDescription: '',
+      publicationStatus: '1',
+      status: '2',
+      deletedAt: '',
+    },
+    [],
+  )
+
+  assert.equal(error, 'External URL articles require the `url` field.')
+})
+
+test('validateArticleFormState rejects non-section parent when it is known', () => {
+  const error = validateArticleFormState(
+    {
+      articleIri: undefined,
+      title: 'Child page',
+      preview: '',
+      content: '',
+      publishedAt: '',
+      type: 'page',
+      parent: 'not-a-section',
+      slug: '',
+      url: '',
+      showPreviewOnHome: false,
+      showContentOnHome: false,
+      showInHorizontalMenu: false,
+      showInVerticalMenu: false,
+      showInFooterMenu: false,
+      metaTitle: '',
+      metaDescription: '',
+      publicationStatus: '1',
+      status: '2',
+      deletedAt: '',
+    },
+    [
+      {
+        '@id': '/api/articles/not-a-section',
+        title: 'Page parent',
+        type: 'page',
+      },
+    ],
+  )
+
+  assert.equal(error, 'Selected parent must be a section.')
+})
+
+test('buildSoftDeleteFormState marks article as deleted', () => {
+  const next = buildSoftDeleteFormState(
+    {
+      articleIri: '/api/articles/1',
+      title: 'Article',
+      preview: '',
+      content: '',
+      publishedAt: '',
+      type: 'page',
+      parent: '/api/articles/root-section',
+      slug: '',
+      url: '',
+      showPreviewOnHome: false,
+      showContentOnHome: false,
+      showInHorizontalMenu: false,
+      showInVerticalMenu: false,
+      showInFooterMenu: false,
+      metaTitle: '',
+      metaDescription: '',
+      publicationStatus: '2',
+      status: '2',
+      deletedAt: '',
+    },
+    '2026-07-04T10:00:00+00:00',
+  )
+
+  assert.equal(next.status, '4')
+  assert.equal(next.deletedAt, '2026-07-04T10:00:00+00:00')
+})
+
+test('buildRestoreFormState clears deleted state', () => {
+  const next = buildRestoreFormState({
+    articleIri: '/api/articles/1',
+    title: 'Article',
+    preview: '',
+    content: '',
+    publishedAt: '',
+    type: 'page',
+    parent: '/api/articles/root-section',
+    slug: '',
+    url: '',
+    showPreviewOnHome: false,
+    showContentOnHome: false,
+    showInHorizontalMenu: false,
+    showInVerticalMenu: false,
+    showInFooterMenu: false,
+    metaTitle: '',
+    metaDescription: '',
+    publicationStatus: '2',
+    status: '4',
+    deletedAt: '2026-07-04T10:00:00+00:00',
+  })
+
+  assert.equal(next.status, '2')
+  assert.equal(next.deletedAt, '')
+})
+
+test('buildArticleIriFromId creates canonical article iri from route id', () => {
+  assert.equal(
+    buildArticleIriFromId('01977a30-0000-7000-8000-000000000008'),
+    '/api/articles/01977a30-0000-7000-8000-000000000008',
+  )
+})
+
+test('parseArticleIdFromIri returns uuid from canonical iri', () => {
+  assert.equal(
+    parseArticleIdFromIri('/api/articles/01977a30-0000-7000-8000-000000000008'),
+    '01977a30-0000-7000-8000-000000000008',
+  )
+})
+
+test('createNewArticleFormState stores hidden parent uuid directly', () => {
+  const form = createNewArticleFormState(
+    'page',
+    '01977a30-0000-7000-8000-000000000008',
+  )
+
+  assert.equal(form.type, 'page')
+  assert.equal(
+    form.parent,
+    '01977a30-0000-7000-8000-000000000008',
+  )
+})

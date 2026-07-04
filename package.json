@@ -12,10 +12,14 @@
     "build:admin": "tsc -b && vite build --mode admin",
     "preview:public": "vite preview --outDir dist/public",
     "preview:admin": "vite preview --outDir dist/admin",
-    "lint": "oxlint"
+    "lint": "oxlint",
+    "test": "node --experimental-strip-types --test tests/**/*.test.ts"
   },
   "dependencies": {
+    "@tiptap/react": "^3.8.0",
+    "@tiptap/starter-kit": "^3.8.0",
     "bootstrap": "^5.3.8",
+    "flatpickr": "^4.6.13",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
     "react-router-dom": "^7.9.4"
