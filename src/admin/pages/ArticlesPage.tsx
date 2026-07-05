@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   createArticlesApi,
   type ArticleRecord,
 } from '../features/articles/articlesApi'
 import {
+  sanitizeArticleCursorPath,
   parseArticleIdFromIri,
   type ArticleListingMode,
 } from '../features/articles/articlesApiHelpers'
@@ -73,8 +74,24 @@ function formatDate(value?: string | null): string {
   return date.toLocaleString()
 }
 
-function formatParent(value?: string | null): string {
-  return value || 'Root'
+function formatParent(value?: ArticleRecord['parent']): string {
+  if (!value) {
+    return 'Root'
+  }
+
+  if (typeof value === 'string') {
+    return value
+  }
+
+  if (typeof value.title === 'string' && value.title.trim()) {
+    return value.title
+  }
+
+  if (typeof value['@id'] === 'string' && value['@id']) {
+    return value['@id']
+  }
+
+  return 'Root'
 }
 
 function getErrorMessage(error: unknown): string {
@@ -100,6 +117,8 @@ function buildDeleteConfirmMessage(selectedCount: number, includesSection: boole
 export function ArticlesPage() {
   const { token } = useAdminAuth()
   const articlesApi = useMemo(() => createArticlesApi(), [])
+  const location = useLocation()
+  const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const currentParentId = searchParams.get('parentId') ?? ''
   const [listingMode, setListingMode] = useState<ArticleListingMode>('cursor')
@@ -112,11 +131,23 @@ export function ArticlesPage() {
   const [movingArticleIri, setMovingArticleIri] = useState<string>()
   const [deleting, setDeleting] = useState(false)
   const [error, setError] = useState<string>()
+  const [notice, setNotice] = useState<string>()
   const [nextPagePath, setNextPagePath] = useState<string>()
   const [reloadNonce, setReloadNonce] = useState(0)
   const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [childMenu, setChildMenu] = useState<ChildMenuState | null>(null)
   const childMenuRef = useRef<HTMLDivElement | null>(null)
+
+  useEffect(() => {
+    const locationNotice = location.state?.notice
+
+    if (typeof locationNotice !== 'string' || !locationNotice.trim()) {
+      return
+    }
+
+    setNotice(locationNotice)
+    navigate(location.pathname + location.search, { replace: true, state: null })
+  }, [location.pathname, location.search, location.state, navigate])
 
   useEffect(() => {
     if (!token) {
@@ -169,7 +200,11 @@ export function ArticlesPage() {
 
       setArticles(collection.member)
       setTotalItems(collection.totalItems)
-      setNextPagePath(listingMode === 'cursor' ? collection.view?.next : undefined)
+      setNextPagePath(
+        listingMode === 'cursor'
+          ? sanitizeArticleCursorPath(collection.view?.next)
+          : undefined,
+      )
       setBreadcrumbs(nextBreadcrumbs)
       setSelectedIds([])
     }
@@ -255,7 +290,7 @@ export function ArticlesPage() {
       const response = await articlesApi.getCollection(token, undefined, nextPagePath)
       setArticles((current) => [...current, ...response.member])
       setTotalItems(response.totalItems)
-      setNextPagePath(response.view?.next)
+      setNextPagePath(sanitizeArticleCursorPath(response.view?.next))
     } catch (loadError) {
       setError(getErrorMessage(loadError))
     } finally {
@@ -391,7 +426,7 @@ export function ArticlesPage() {
         </div>
       </section>
 
-      <section className="admin-panel p-4">
+      <section className="admin-panel p-4 pb-4">
         <div className="d-flex flex-wrap gap-2 align-items-center mb-3">
           <Link
             className={`text-decoration-none ${!currentParentId ? 'fw-semibold' : ''}`}
@@ -415,6 +450,12 @@ export function ArticlesPage() {
             </div>
           ))}
         </div>
+
+        {notice ? (
+          <div className="alert alert-success" role="alert">
+            {notice}
+          </div>
+        ) : null}
 
         <div className="row g-3">
           <div className="col-12 col-md-6 col-xl-2">
@@ -511,18 +552,6 @@ export function ArticlesPage() {
           >
             Reset filters
           </button>
-          <button
-            className="btn btn-outline-danger"
-            type="button"
-            disabled={selectedIds.length === 0 || deleting || loading}
-            onClick={() =>
-              deleteArticles(
-                articles.filter((article) => selectedIds.includes(article['@id'])),
-              )
-            }
-          >
-            Delete selected
-          </button>
           <span className="small text-secondary">
             Results: {loading ? 'Loading...' : totalItems}
           </span>
@@ -568,7 +597,20 @@ export function ArticlesPage() {
                 <th>Publication</th>
                 <th>Position</th>
                 <th>Published</th>
-                <th className="pe-4 text-end">Actions</th>
+                <th className="pe-4 text-end">
+                  <button
+                    className="btn btn-sm btn-outline-danger"
+                    type="button"
+                    disabled={selectedIds.length === 0 || deleting || loading}
+                    onClick={() =>
+                      deleteArticles(
+                        articles.filter((article) => selectedIds.includes(article['@id'])),
+                      )
+                    }
+                  >
+                    Delete selected
+                  </button>
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -740,7 +782,7 @@ export function ArticlesPage() {
                 <Link
                   className="admin-actions-menu__link"
                   key={option.value}
-                  to={`/articles/new?type=${option.value}&parent=${encodeURIComponent(childMenu.articleId)}`}
+                  to={`/articles/new?type=${option.value}&parentId=${encodeURIComponent(childMenu.articleId)}`}
                   onClick={() => setChildMenu(null)}
                 >
                   {option.label}

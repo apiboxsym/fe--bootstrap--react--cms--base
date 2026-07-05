@@ -4,12 +4,15 @@ import {
   buildArticleCollectionPath,
   buildArticleIriFromId,
   buildArticleMovePath,
+  isUuidLike,
   normalizeArticleUpsertPayload,
   parseArticleIdFromIri,
+  sanitizeArticleCursorPath,
 } from '../src/admin/features/articles/articlesApiHelpers.ts'
 import {
   buildRestoreFormState,
   buildSoftDeleteFormState,
+  createArticleFormState,
   createNewArticleFormState,
   validateArticleFormState,
 } from '../src/admin/features/articles/articleFormTypes.ts'
@@ -273,6 +276,29 @@ test('parseArticleIdFromIri returns uuid from canonical iri', () => {
   )
 })
 
+test('parseArticleIdFromIri ignores non-string values', () => {
+  assert.equal(parseArticleIdFromIri(null), null)
+  assert.equal(parseArticleIdFromIri(42), null)
+  assert.equal(parseArticleIdFromIri({ '@id': '/api/articles/1' }), null)
+})
+
+test('isUuidLike accepts canonical uuid values only', () => {
+  assert.equal(isUuidLike('01977a30-0000-7000-8000-000000000008'), true)
+  assert.equal(isUuidLike('-11'), false)
+  assert.equal(isUuidLike('/api/articles/01977a30-0000-7000-8000-000000000008'), false)
+})
+
+test('sanitizeArticleCursorPath keeps only uuid cursor paths', () => {
+  assert.equal(
+    sanitizeArticleCursorPath('/api/articles?id%5Blt%5D=01977a30-0000-7000-8000-000000000008&order%5Bid%5D=desc'),
+    '/api/articles?id%5Blt%5D=01977a30-0000-7000-8000-000000000008&order%5Bid%5D=desc',
+  )
+  assert.equal(
+    sanitizeArticleCursorPath('/api/articles?id%5Blt%5D=-11&order%5Bid%5D=desc'),
+    undefined,
+  )
+})
+
 test('createNewArticleFormState stores hidden parent uuid directly', () => {
   const form = createNewArticleFormState(
     'page',
@@ -284,4 +310,27 @@ test('createNewArticleFormState stores hidden parent uuid directly', () => {
     form.parent,
     '01977a30-0000-7000-8000-000000000008',
   )
+})
+
+test('createNewArticleFormState also accepts legacy parent iri query values', () => {
+  const form = createNewArticleFormState(
+    'page',
+    '/api/articles/01977a30-0000-7000-8000-000000000008',
+  )
+
+  assert.equal(form.parent, '01977a30-0000-7000-8000-000000000008')
+})
+
+test('createArticleFormState accepts embedded parent object', () => {
+  const form = createArticleFormState({
+    '@id': '/api/articles/child',
+    title: 'Child',
+    type: 'page',
+    parent: {
+      '@id': '/api/articles/parent',
+      title: 'Parent',
+    },
+  })
+
+  assert.equal(form.parent, '')
 })

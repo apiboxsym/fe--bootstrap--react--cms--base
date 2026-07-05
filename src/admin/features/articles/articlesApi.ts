@@ -20,7 +20,7 @@ export type ArticleRecord = {
   content?: string | null
   slug?: string | null
   type?: ArticleType | null
-  parent?: string | null
+  parent?: string | ArticleRecord | null
   url?: string | null
   showPreviewOnHome?: boolean | null
   showContentOnHome?: boolean | null

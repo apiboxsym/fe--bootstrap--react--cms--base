@@ -14,6 +14,7 @@ import {
 } from '../features/articles/articleFormTypes'
 import { useAdminAuth } from '../auth/useAdminAuth'
 import { HttpError } from '../../shared/types/http'
+import { parseArticleIdFromIri } from '../features/articles/articlesApiHelpers'
 
 const articleStatusOptions = [
   { value: '1', label: 'New' },
@@ -86,20 +87,36 @@ export function ArticleEditorPage() {
   const isEditing = Boolean(articleId)
   const [searchParams] = useSearchParams()
   const requestedType = searchParams.get('type')
-  const requestedParent = searchParams.get('parent')
+  const requestedParentId =
+    searchParams.get('parentId') ?? searchParams.get('parent')
   const navigate = useNavigate()
   const articlesApi = useMemo(() => createArticlesApi(), [])
   const [formState, setFormState] = useState<ArticleFormState>(
     createNewArticleFormState(
       resolveRequestedType(requestedType),
-      requestedParent,
+      requestedParentId,
     ),
   )
-  const [showFormAfterSave, setShowFormAfterSave] = useState(false)
   const [loading, setLoading] = useState(isEditing)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string>()
-  const [notice, setNotice] = useState<string>()
+
+  function buildArticlesGridPath(parentId?: string | null) {
+    const normalizedParentId = parentId?.trim()
+
+    if (!normalizedParentId) {
+      return '/articles'
+    }
+
+    return `/articles?parentId=${encodeURIComponent(normalizedParentId)}`
+  }
+
+  function navigateToArticlesGrid(parentId?: string | null) {
+    navigate(buildArticlesGridPath(parentId), {
+      replace: true,
+      state: { notice: 'Record saved successfully' },
+    })
+  }
 
   useEffect(() => {
     if (!token) {
@@ -112,7 +129,7 @@ export function ArticleEditorPage() {
       setFormState(
         createNewArticleFormState(
           resolveRequestedType(requestedType),
-          requestedParent,
+          requestedParentId,
         ),
       )
       return
@@ -121,7 +138,6 @@ export function ArticleEditorPage() {
     let cancelled = false
     setLoading(true)
     setError(undefined)
-    setNotice(undefined)
 
     void articlesApi
       .getOne(token, articleId)
@@ -146,7 +162,7 @@ export function ArticleEditorPage() {
     return () => {
       cancelled = true
     }
-  }, [articleId, articlesApi, requestedParent, requestedType, token])
+  }, [articleId, articlesApi, requestedParentId, requestedType, token])
 
   async function submitForm(nextFormState: ArticleFormState) {
     if (!token) {
@@ -165,33 +181,16 @@ export function ArticleEditorPage() {
 
     setSaving(true)
     setError(undefined)
-    setNotice(undefined)
 
     try {
       const payload = toArticleUpsertPayload(nextFormState)
 
       if (nextFormState.articleIri) {
         const updated = await articlesApi.update(token, nextFormState.articleIri, payload)
-        setFormState(createArticleFormState(updated))
-        setNotice('Article updated.')
+        navigateToArticlesGrid(parseArticleIdFromIri(updated.parent))
       } else {
         const created = await articlesApi.create(token, payload)
-        if (showFormAfterSave) {
-          setFormState(
-            createNewArticleFormState(
-              resolveRequestedType(requestedType),
-              requestedParent,
-            ),
-          )
-          setNotice('Article created. Ready to create another one.')
-        } else {
-          setFormState(createArticleFormState(created))
-          setNotice('Article created.')
-          const createdId = created.id ?? created['@id'].split('/').pop()
-          if (createdId) {
-            navigate(`/articles/${createdId}`, { replace: true })
-          }
-        }
+        navigateToArticlesGrid(parseArticleIdFromIri(created.parent))
       }
     } catch (submitError) {
       setError(getErrorMessage(submitError))
@@ -242,12 +241,6 @@ export function ArticleEditorPage() {
         {error ? (
           <div className="alert alert-danger" role="alert">
             {error}
-          </div>
-        ) : null}
-
-        {notice ? (
-          <div className="alert alert-success" role="alert">
-            {notice}
           </div>
         ) : null}
 
@@ -468,26 +461,13 @@ export function ArticleEditorPage() {
 
             <hr className="my-1" />
 
-            {!formState.articleIri ? (
-              <label className="form-check" htmlFor="showFormAfterSave">
-                <input
-                  id="showFormAfterSave"
-                  className="form-check-input"
-                  type="checkbox"
-                  checked={showFormAfterSave}
-                  onChange={(event) => setShowFormAfterSave(event.target.checked)}
-                />
-                <span className="form-check-label">show this form after save</span>
-              </label>
-            ) : null}
-
             <div className="d-flex flex-column flex-md-row justify-content-between gap-2 align-items-stretch align-items-md-center">
               <div className="d-flex flex-column flex-md-row gap-2">
                 <button
                   className="btn btn-outline-secondary"
                   type="button"
                   disabled={saving}
-                  onClick={() => navigate('/articles')}
+                  onClick={() => navigate(buildArticlesGridPath(formState.parent))}
                 >
                   Cancel
                 </button>

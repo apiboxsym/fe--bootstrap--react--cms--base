@@ -76,13 +76,47 @@ export function buildArticleIriFromId(articleId: string): string {
   return `/api/articles/${articleId.replace(/^\/+|\/+$/g, '')}`
 }
 
-export function parseArticleIdFromIri(articleIri?: string | null): string | null {
-  if (!articleIri) {
+export function parseArticleIdFromIri(articleIri?: unknown): string | null {
+  if (typeof articleIri !== 'string' || !articleIri) {
     return null
   }
 
   const match = articleIri.match(/\/api\/articles\/([^/]+)\/?$/)
   return match?.[1] ?? null
+}
+
+export function isUuidLike(value?: unknown): value is string {
+  if (typeof value !== 'string') {
+    return false
+  }
+
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+    value,
+  )
+}
+
+export function sanitizeArticleCursorPath(nextPath?: string): string | undefined {
+  if (!nextPath) {
+    return undefined
+  }
+
+  const candidate = nextPath.trim()
+  if (!candidate) {
+    return undefined
+  }
+
+  const url = candidate.startsWith('http://') || candidate.startsWith('https://')
+    ? new URL(candidate)
+    : new URL(candidate, 'http://localhost')
+
+  const ltCursor = url.searchParams.get('id[lt]')
+  const gtCursor = url.searchParams.get('id[gt]')
+
+  if ((ltCursor && !isUuidLike(ltCursor)) || (gtCursor && !isUuidLike(gtCursor))) {
+    return undefined
+  }
+
+  return candidate
 }
 
 export function buildArticleResourcePath(articleIri: string): string {

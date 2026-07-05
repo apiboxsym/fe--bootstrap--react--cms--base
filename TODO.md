@@ -23,6 +23,9 @@ Description: structure public pages and features so SEO-oriented SSR can be intr
 7. Align the admin article list with cursor-based backend pagination.
 Description: replace page-based loading with Hydra `view.next` navigation and canonical `order[id]=desc` requests while keeping `parentId` as UUID.
 
+8. Return article editor saves back to the contextual grid with a flash notice.
+Description: after successful create or edit, navigate back to the matching article list scope, show `Record saved successfully` above the grid, and keep breadcrumb parent links intact.
+
 ## Open Questions
 
 1. Confirm deployment strategy.

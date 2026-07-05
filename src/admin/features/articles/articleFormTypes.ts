@@ -5,8 +5,8 @@ function buildParentIriFromId(articleId: string): string {
   return `/api/articles/${articleId.replace(/^\/+|\/+$/g, '')}`
 }
 
-function parseParentIdFromIri(articleIri?: string | null): string | null {
-  if (!articleIri) {
+function parseParentIdFromIri(articleIri?: unknown): string | null {
+  if (typeof articleIri !== 'string' || !articleIri) {
     return null
   }
 
@@ -90,7 +90,9 @@ export function createNewArticleFormState(
   type: ArticleType,
   parentId?: string | null,
 ): ArticleFormState {
-  const normalizedParentId = parseParentIdFromIri(parentId) ?? parentId ?? ''
+  const normalizedParentId =
+    parseParentIdFromIri(parentId) ??
+    (typeof parentId === 'string' ? parentId : '')
 
   return {
     ...emptyArticleFormState,

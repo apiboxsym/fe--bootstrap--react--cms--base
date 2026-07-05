@@ -5,6 +5,11 @@ function isAbsoluteUrl(path: string): boolean {
   return /^https?:\/\//i.test(path)
 }
 
+function normalizePathname(pathname: string): string {
+  const normalized = pathname.replace(/\/+$/, '')
+  return normalized || '/'
+}
+
 function joinUrl(baseUrl: string, path: string): string {
   if (isAbsoluteUrl(path)) {
     return path
@@ -12,6 +17,32 @@ function joinUrl(baseUrl: string, path: string): string {
 
   const normalizedBase = baseUrl.replace(/\/+$/, '')
   const normalizedPath = path.startsWith('/') ? path : `/${path}`
+
+  if (path.startsWith('/')) {
+    if (isAbsoluteUrl(normalizedBase)) {
+      const base = new URL(normalizedBase)
+      const basePathname = normalizePathname(base.pathname)
+
+      if (
+        normalizedPath === basePathname ||
+        normalizedPath.startsWith(`${basePathname}/`)
+      ) {
+        return `${base.origin}${normalizedPath}`
+      }
+    }
+
+    if (normalizedBase.startsWith('/')) {
+      const basePathname = normalizePathname(normalizedBase)
+
+      if (
+        normalizedPath === basePathname ||
+        normalizedPath.startsWith(`${basePathname}/`)
+      ) {
+        return normalizedPath
+      }
+    }
+  }
+
   return `${normalizedBase}${normalizedPath}`
 }
 

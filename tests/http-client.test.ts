@@ -45,3 +45,31 @@ test('http client parses text responses as text', async () => {
     globalThis.fetch = originalFetch
   }
 })
+
+test('http client does not duplicate api prefix for hydra next paths', async () => {
+  const originalFetch = globalThis.fetch
+  let requestedUrl = ''
+
+  globalThis.fetch = async (input) => {
+    requestedUrl = String(input)
+
+    return new Response(JSON.stringify({ member: [] }), {
+      status: 200,
+      headers: {
+        'Content-Type': 'application/ld+json; charset=utf-8',
+      },
+    })
+  }
+
+  try {
+    const request = createHttpClient('http://localhost:8000/api')
+    await request<{ member: unknown[] }>('/api/articles?order[id]=desc')
+
+    assert.equal(
+      requestedUrl,
+      'http://localhost:8000/api/articles?order[id]=desc',
+    )
+  } finally {
+    globalThis.fetch = originalFetch
+  }
+})
