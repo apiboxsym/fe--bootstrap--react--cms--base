@@ -1,4 +1,4 @@
-import settingsData from './settings.json'
+import settingsData from './settings.json' with { type: 'json' }
 
 export type ImagePresetSetting = {
   key: string
@@ -10,6 +10,9 @@ export type Settings = {
   siteName: string
   homeTitle: string
   logoUrl: string
+  pages: string
+  isPageShortUrl: boolean
+  isSectionShortUrl: boolean
   imagePresets: Record<string, ImagePresetSetting[]>
 }
 
@@ -25,6 +28,18 @@ export function getHomeTitle(): string {
 
 export function getLogoUrl(): string {
   return settings.logoUrl
+}
+
+export function getPagesUrlSegment(): string {
+  return settings.pages
+}
+
+export function getIsPageShortUrl(): boolean {
+  return settings.isPageShortUrl
+}
+
+export function getIsSectionShortUrl(): boolean {
+  return settings.isSectionShortUrl
 }
 
 export function getImagePresets(resource: string): ImagePresetSetting[] {

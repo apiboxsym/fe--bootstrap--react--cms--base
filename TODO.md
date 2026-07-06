@@ -42,6 +42,18 @@ Status: implemented per `tasks/article-gallery-persistence-spec.md` and verified
 Description: navbar (logo + horizontal menu), left sidebar (vertical menu), content area (breadcrumbs + H1 + placeholder), and sticky footer (footer menu), with menu items sourced from `Article` `showInHorizontalMenu`/`showInVerticalMenu`/`showInFooterMenu` flags at any nesting depth.
 Status: implemented per `tasks/public-homepage-layout-spec.md`. Backend opened anonymous `GET /api/articles` access during this task, which also unblocks the previously local-only article gallery follow-ups. Article/page routing and home content composition remain explicitly deferred to future tasks.
 
+13. Build the public nested `/section/*` and `/page/*` URL scheme for links. (Done)
+Description: generate hrefs for public menus/breadcrumbs from `parentChain` + own `slug` — `/section/<ancestor-slugs>/<own-slug>` for `section` articles, `/page/<ancestor-slugs>/<own-slug>.html` for `page` articles, unchanged raw `url` for `external_url`. Public visibility filter uses `status=2` plus a client-side `publishedAt <= now` check (missing `publishedAt` counts as visible).
+Status: implemented in `publicMenuHelpers.ts`/`publicArticlesApi.ts`, covered by `tests/public-menu-helpers.test.ts`, and verified end-to-end against an isolated 3-level test hierarchy. Scope was href generation only — the actual `/section/*`/`/page/*` routes that resolve and render a page by this URL are still deferred to a future task.
+
+14. Fix duplicate React keys in public menus reported in `tasks/bugs.txt`. (Done)
+Description: `publicArticlesApi.getPublishedArticles()` requested `order[position]=asc` but followed the backend's `id[lt]`/`id[gt]` cursor pagination (`view.next`), which is only a valid contract for `order[id]` sorting — since `id` and `position` don't correlate, the "next page" returned an overlapping set of articles, duplicating entries and React keys in the rendered menu tree. The accompanying "No routes matched location /section/..." console warning is expected, not a bug — page/route resolution for these URLs is still deferred per item 13.
+Status: fixed by requesting `order[id]=desc` instead (matching the canonical cursor-safe order already documented in `tasks/frontend-recommendations-pagination.md`); client-side `position` sorting in `buildMenuTree` is unaffected. Added a defensive `deduplicateById` pass as a second safeguard. Verified live that the previous query duplicated pages and the fixed query does not; confirmed no duplicate-key console warnings on the public homepage after the fix.
+
+15. Resolve public content pages by slug and unify the section/page URL prefix. (Done)
+Description: single configurable `pages` URL prefix for both `section` and `page` articles (distinguished only by `.html`), independent `isPageShortUrl`/`isSectionShortUrl` short-vs-nested toggles, a catch-all public route that extracts the last URL slug, fetches the matching published article (title/content/meta tags/images), and renders it. Section and page render identically for now; child-listing for sections is deferred.
+Status: implemented per `tasks/public-content-page-loading-spec.md` — `ContentPage.tsx`, `publicArticleImagesApi.ts`, `getArticleBySlug`, and the updated `buildArticleHref`/settings. Verified end-to-end against a live test hierarchy: nested URL resolves correctly, `document.title`/meta description/H1/content/image all load, and an unknown slug renders the not-found state.
+
 ## Open Questions
 
 1. Confirm deployment strategy.

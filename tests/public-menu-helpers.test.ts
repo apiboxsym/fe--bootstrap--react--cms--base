@@ -1,9 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import settingsData from '../src/shared/config/settings.json' with { type: 'json' }
 import {
-  buildMenuNodeHref,
+  buildArticleHref,
   buildMenuTree,
-  isExternalMenuNode,
+  extractSlugFromPath,
 } from '../src/public/features/articles/publicMenuHelpers.ts'
 import type { PublicArticleRecord } from '../src/public/features/articles/publicArticlesApi.ts'
 
@@ -18,6 +19,7 @@ function buildArticle(
     slug: id,
     type: 'page',
     position: 0,
+    parentChain: [],
     ...overrides,
   }
 }
@@ -107,16 +109,64 @@ test('buildMenuTree resolves parent from an embedded parent object', () => {
   assert.equal(tree[0].children[0]?.id, 'child')
 })
 
-test('buildMenuNodeHref uses the slug for regular pages', () => {
-  const [node] = buildMenuTree(
-    [buildArticle('a', { showInHorizontalMenu: true, slug: 'about' })],
-    'showInHorizontalMenu',
+test('buildArticleHref builds a nested path under the shared pages prefix for sections', () => {
+  const href = buildArticleHref(
+    buildArticle('leaf', {
+      type: 'section',
+      slug: 'section-1-1',
+      parentChain: [
+        { id: 'root', slug: 'section-1', title: 'Section 1' },
+      ],
+    }),
   )
 
-  assert.equal(buildMenuNodeHref(node), '/about')
+  assert.equal(href, '/pages/section-1/section-1-1')
 })
 
-test('buildMenuNodeHref uses the raw url for external_url articles', () => {
+test('buildArticleHref builds a nested .html path under the shared pages prefix for pages', () => {
+  const href = buildArticleHref(
+    buildArticle('leaf', {
+      type: 'page',
+      slug: 'page-slug',
+      parentChain: [
+        { id: 'root', slug: 'section-1', title: 'Section 1' },
+        { id: 'mid', slug: 'section-1-1', title: 'Section 1.1' },
+      ],
+    }),
+  )
+
+  assert.equal(href, '/pages/section-1/section-1-1/page-slug.html')
+})
+
+test('buildArticleHref for a root-level section has no ancestor segments', () => {
+  const href = buildArticleHref(
+    buildArticle('root', { type: 'section', slug: 'section-1', parentChain: [] }),
+  )
+
+  assert.equal(href, '/pages/section-1')
+})
+
+test('buildArticleHref uses the raw url for external_url articles regardless of parentChain', () => {
+  const href = buildArticleHref(
+    buildArticle('a', {
+      type: 'external_url',
+      url: 'https://example.com',
+      parentChain: [{ id: 'root', slug: 'section-1', title: 'Section 1' }],
+    }),
+  )
+
+  assert.equal(href, 'https://example.com')
+})
+
+test('buildArticleHref falls back to root when there is no slug at all', () => {
+  const href = buildArticleHref(
+    buildArticle('a', { type: 'section', slug: null, parentChain: [] }),
+  )
+
+  assert.equal(href, '/')
+})
+
+test('buildMenuTree nodes carry the precomputed href and isExternal flag', () => {
   const [node] = buildMenuTree(
     [
       buildArticle('a', {
@@ -128,15 +178,78 @@ test('buildMenuNodeHref uses the raw url for external_url articles', () => {
     'showInHorizontalMenu',
   )
 
-  assert.equal(buildMenuNodeHref(node), 'https://example.com')
-  assert.equal(isExternalMenuNode(node), true)
+  assert.equal(node.href, 'https://example.com')
+  assert.equal(node.isExternal, true)
 })
 
-test('buildMenuNodeHref falls back to root when slug is missing', () => {
-  const [node] = buildMenuTree(
-    [buildArticle('a', { showInHorizontalMenu: true, slug: null })],
-    'showInHorizontalMenu',
-  )
+test('buildArticleHref drops ancestor segments in short style for pages', () => {
+  const original = { isPageShortUrl: settingsData.isPageShortUrl }
+  settingsData.isPageShortUrl = true
 
-  assert.equal(buildMenuNodeHref(node), '/')
+  try {
+    const href = buildArticleHref(
+      buildArticle('leaf', {
+        type: 'page',
+        slug: 'page-slug',
+        parentChain: [{ id: 'root', slug: 'section-1', title: 'Section 1' }],
+      }),
+    )
+
+    assert.equal(href, '/pages/page-slug.html')
+  } finally {
+    settingsData.isPageShortUrl = original.isPageShortUrl
+  }
+})
+
+test('buildArticleHref drops ancestor segments in short style for sections', () => {
+  const original = { isSectionShortUrl: settingsData.isSectionShortUrl }
+  settingsData.isSectionShortUrl = true
+
+  try {
+    const href = buildArticleHref(
+      buildArticle('leaf', {
+        type: 'section',
+        slug: 'section-1-1',
+        parentChain: [{ id: 'root', slug: 'section-1', title: 'Section 1' }],
+      }),
+    )
+
+    assert.equal(href, '/pages/section-1-1')
+  } finally {
+    settingsData.isSectionShortUrl = original.isSectionShortUrl
+  }
+})
+
+test('buildArticleHref uses the configured pages prefix', () => {
+  const original = settingsData.pages
+  settingsData.pages = 'content'
+
+  try {
+    const href = buildArticleHref(
+      buildArticle('root', { type: 'section', slug: 'section-1', parentChain: [] }),
+    )
+
+    assert.equal(href, '/content/section-1')
+  } finally {
+    settingsData.pages = original
+  }
+})
+
+test('extractSlugFromPath returns the last segment and strips .html', () => {
+  assert.equal(
+    extractSlugFromPath('/pages/section-1/section-1-1/leaf-page.html'),
+    'leaf-page',
+  )
+})
+
+test('extractSlugFromPath works for a short, single-level section path', () => {
+  assert.equal(extractSlugFromPath('/pages/section-1'), 'section-1')
+})
+
+test('extractSlugFromPath ignores a trailing slash', () => {
+  assert.equal(extractSlugFromPath('/pages/section-1/'), 'section-1')
+})
+
+test('extractSlugFromPath returns an empty string for the root path', () => {
+  assert.equal(extractSlugFromPath('/'), '')
 })

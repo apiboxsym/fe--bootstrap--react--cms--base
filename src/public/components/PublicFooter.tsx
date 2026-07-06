@@ -1,26 +1,20 @@
 import { Link } from 'react-router-dom'
-import {
-  buildMenuNodeHref,
-  isExternalMenuNode,
-  type MenuNode,
-} from '../features/articles/publicMenuHelpers'
+import type { MenuNode } from '../features/articles/publicMenuHelpers'
 
 function FooterMenuItem({ node }: { node: MenuNode }) {
-  const href = buildMenuNodeHref(node)
-
   return (
     <li className="public-footer__item">
-      {isExternalMenuNode(node) ? (
+      {node.isExternal ? (
         <a
           className="public-footer__link"
-          href={href}
+          href={node.href}
           target="_blank"
           rel="noopener noreferrer"
         >
           {node.title}
         </a>
       ) : (
-        <Link className="public-footer__link" to={href}>
+        <Link className="public-footer__link" to={node.href}>
           {node.title}
         </Link>
       )}

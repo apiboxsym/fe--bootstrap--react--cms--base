@@ -1,10 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import {
-  buildMenuNodeHref,
-  isExternalMenuNode,
-  type MenuNode,
-} from '../features/articles/publicMenuHelpers'
+import type { MenuNode } from '../features/articles/publicMenuHelpers'
 
 function HorizontalMenuItem({ node }: { node: MenuNode }) {
   const [open, setOpen] = useState(false)
@@ -41,17 +37,20 @@ function HorizontalMenuItem({ node }: { node: MenuNode }) {
     }
   }, [open])
 
-  const href = buildMenuNodeHref(node)
-
   return (
     <li className="public-nav__item" ref={itemRef}>
       <div className="d-flex align-items-center">
-        {isExternalMenuNode(node) ? (
-          <a className="public-nav__link" href={href} target="_blank" rel="noopener noreferrer">
+        {node.isExternal ? (
+          <a
+            className="public-nav__link"
+            href={node.href}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
             {node.title}
           </a>
         ) : (
-          <Link className="public-nav__link" to={href}>
+          <Link className="public-nav__link" to={node.href}>
             {node.title}
           </Link>
         )}

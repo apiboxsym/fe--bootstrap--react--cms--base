@@ -1,30 +1,25 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import {
-  buildMenuNodeHref,
-  isExternalMenuNode,
-  type MenuNode,
-} from '../features/articles/publicMenuHelpers'
+import type { MenuNode } from '../features/articles/publicMenuHelpers'
 
 function SidebarMenuItem({ node }: { node: MenuNode }) {
   const [expanded, setExpanded] = useState(false)
   const hasChildren = node.children.length > 0
-  const href = buildMenuNodeHref(node)
 
   return (
     <li className="public-sidebar__item">
       <div className="d-flex align-items-center">
-        {isExternalMenuNode(node) ? (
+        {node.isExternal ? (
           <a
             className="public-sidebar__link"
-            href={href}
+            href={node.href}
             target="_blank"
             rel="noopener noreferrer"
           >
             {node.title}
           </a>
         ) : (
-          <Link className="public-sidebar__link" to={href}>
+          <Link className="public-sidebar__link" to={node.href}>
             {node.title}
           </Link>
         )}

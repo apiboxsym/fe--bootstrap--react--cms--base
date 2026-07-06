@@ -1,6 +1,12 @@
 import { createHttpClient } from '../../../shared/api/httpClient'
 import { getAppEnv } from '../../../shared/config/env'
 
+export type PublicArticleParentChainItem = {
+  id: string
+  slug: string
+  title: string
+}
+
 export type PublicArticleRecord = {
   '@id': string
   id?: string
@@ -9,7 +15,13 @@ export type PublicArticleRecord = {
   type?: 'page' | 'section' | 'external_url' | null
   url?: string | null
   parent?: string | PublicArticleRecord | null
+  parentChain?: PublicArticleParentChainItem[] | null
   position?: number | null
+  publishedAt?: string | null
+  preview?: string | null
+  content?: string | null
+  metaTitle?: string | null
+  metaDescription?: string | null
   showInHorizontalMenu?: boolean | null
   showInVerticalMenu?: boolean | null
   showInFooterMenu?: boolean | null
@@ -39,13 +51,43 @@ function buildApiBaseUrl(): string {
   return '/api'
 }
 
+function isPublishedNow(article: PublicArticleRecord): boolean {
+  if (!article.publishedAt) {
+    return true
+  }
+
+  return new Date(article.publishedAt).getTime() <= Date.now()
+}
+
+function deduplicateById(articles: PublicArticleRecord[]): PublicArticleRecord[] {
+  const seen = new Set<string>()
+  const unique: PublicArticleRecord[] = []
+
+  for (const article of articles) {
+    const id = article.id ?? article['@id']
+    if (seen.has(id)) {
+      continue
+    }
+
+    seen.add(id)
+    unique.push(article)
+  }
+
+  return unique
+}
+
 export function createPublicArticlesApi() {
   const request = createHttpClient(buildApiBaseUrl())
 
   return {
     async getPublishedArticles(): Promise<PublicArticleRecord[]> {
       const articles: PublicArticleRecord[] = []
-      let path: string | undefined = '/articles?publicationStatus=2&order[position]=asc'
+      // `order[id]=desc` is the only sort order the backend's `id[lt]`/`id[gt]`
+      // cursor pagination is valid for — following `view.next` while sorting
+      // by another field (e.g. `position`) can return overlapping pages,
+      // since `id` and `position` don't correlate. Display order by
+      // `position` is applied client-side in `buildMenuTree` instead.
+      let path: string | undefined = '/articles?status=2&order[id]=desc'
       let hops = 0
 
       while (path && hops < MAX_PAGE_HOPS) {
@@ -64,7 +106,21 @@ export function createPublicArticlesApi() {
         path = response.member.length > 0 ? response.view?.next : undefined
       }
 
-      return articles
+      return deduplicateById(articles).filter(isPublishedNow)
+    },
+
+    async getArticleBySlug(slug: string): Promise<PublicArticleRecord | null> {
+      const response: ArticleCollectionResponse = await request(
+        `/articles?slug=${encodeURIComponent(slug)}&status=2`,
+        {
+          headers: {
+            Accept: 'application/ld+json',
+          },
+        },
+      )
+
+      const match = response.member.find(isPublishedNow)
+      return match ?? null
     },
   }
 }

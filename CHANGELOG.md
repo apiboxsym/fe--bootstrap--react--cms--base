@@ -99,3 +99,39 @@
 - Backend opened anonymous (no-JWT) `GET /api/articles` access during this task and started returning `parentChain`/`level`/`isRoot` on `Article` responses.
 - Investigated a report that the admin articles grid breadcrumbs only showed `Root > active` with no intermediate parents: confirmed live that the existing breadcrumb code (reading `parentChain`) was already correct — the gap was purely that backend had not been returning `parentChain` yet. Verified against a live 3-level-deep hierarchy that breadcrumbs now render the full chain correctly; no frontend change was needed.
 - Fixed a real bug found while verifying the public homepage against live data: `publicArticlesApi.ts`'s `view.next` pagination loop could follow a trailing cursor link that the backend returns past the end of the collection (`id[lt]=-11` style, mirroring a known quirk already guarded against in the admin article list); now stops once a page returns no members, regardless of `view.next`.
+
+2026-07-06 19:32 EEST
+## Public Nested Section/Page URL Scheme
+
+- Added `buildArticleHref(article)` in `publicMenuHelpers.ts`, building the public nested URL from an article's `parentChain` slugs plus its own `slug`:
+  - `type=section` → `/section/<ancestor-slugs>/<own-slug>`
+  - `type=page` → `/page/<ancestor-slugs>/<own-slug>.html`
+  - `type=external_url` → unchanged, uses the raw `url` field
+- `MenuNode` now stores a precomputed `href`/`isExternal` instead of raw `slug`/`type`/`url`; `PublicHorizontalMenu.tsx`, `PublicSidebarMenu.tsx`, and `PublicFooter.tsx` simplified to just render `node.href`.
+- Changed the public article visibility filter in `publicArticlesApi.ts` from `publicationStatus=2` to `status=2`, plus a client-side `publishedAt <= now` check (articles with no `publishedAt` are treated as visible).
+- Extended `tests/public-menu-helpers.test.ts` for `buildArticleHref` (nested section/page paths, root-level, missing slug, `external_url`).
+- Verified end-to-end against a fresh isolated 3-level test hierarchy (root section → mid section → leaf page) that rendered hrefs match the scheme exactly; switched to isolated test data after noticing the previously reused shared test articles were being concurrently edited in a live session, which had briefly broken an earlier verification pass.
+
+2026-07-06 19:41 EEST
+## Fixed Duplicate React Keys In Public Menus (Cursor/Sort Order Mismatch)
+
+- Root-caused a `tasks/bugs.txt` report of "Encountered two children with the same key" plus `No routes matched location "/section/..."` console warnings on the public homepage:
+  - the duplicate key came from `publicArticlesApi.getPublishedArticles()` requesting `order[position]=asc` while following the backend's `view.next`, which is cursor-paginated by `id[lt]`/`id[gt]` — since `id` and `position` don't correlate, the "next page" cursor returned an overlapping, near-identical set of articles instead of the remaining ones, duplicating entries in the fetched list and therefore in the rendered menu tree
+  - the "No routes matched" warning is expected, not a bug: the previous task deliberately scoped only href generation, not the `/section/*`/`/page/*` route resolvers
+- Fixed by requesting `order[id]=desc` instead (the only sort order the backend's `id`-based cursor pagination is valid for, matching the existing convention documented in `tasks/frontend-recommendations-pagination.md`); display order by `position` is unaffected since `buildMenuTree` already re-sorts client-side.
+- Added a defensive `deduplicateById` pass over the fetched articles in `publicArticlesApi.ts` as a belt-and-suspenders guard against this class of bug.
+- Verified live: the previous query's second page returned nearly the same article set as the first page (confirmed via direct API calls); after the fix, the second page for the same dataset correctly returns empty, and the browser console shows no duplicate-key warnings on the public homepage.
+
+2026-07-06 21:08 EEST
+## Public Content Page Loading By Slug, Unified `/pages/*` URL Prefix
+
+- Implemented `tasks/public-content-page-loading-spec.md`:
+  - `src/shared/config/settings.json`/`settings.ts` gain `pages` (single URL prefix for both `section` and `page` articles, replacing the separate `section`/`page` words), `isPageShortUrl`, and `isSectionShortUrl` (independent short-vs-nested toggles per type; short drops `parentChain` ancestor segments and uses only the article's own slug)
+  - `buildArticleHref` in `publicMenuHelpers.ts` rewritten around these settings; `external_url` behavior unchanged
+  - added `extractSlugFromPath(pathname)` — takes the last URL segment and strips a trailing `.html`, independent of URL depth/style
+  - added `getArticleBySlug(slug)` to `publicArticlesApi.ts` (`GET /api/articles?slug=<slug>&status=2`, reusing the existing `publishedAt <= now` visibility check)
+  - added `src/public/features/articles/publicArticleImagesApi.ts`, a new anonymous, public-scoped counterpart to the admin `articleImagesApi.ts` (read-only `GET /api/article_images?article.id=...`)
+  - added `src/public/pages/ContentPage.tsx` and a catch-all `/${pages}/*` route in `PublicRouter.tsx`: resolves the clicked article by slug, sets `document.title` (`metaTitle` falling back to `title`) and `<meta name="description">` (cleaned up on unmount), and renders the H1, content, and images; shows a not-found state when no published article matches
+- `settings.ts` now imports its JSON with the `with { type: 'json' }` attribute (needed for the Node test runner; Vite already handled bare JSON imports and continues to work with the attribute present).
+- Extended `tests/public-menu-helpers.test.ts` for the unified prefix, both short-style toggles, and `extractSlugFromPath`.
+- Verified end-to-end against a live test hierarchy (section → page with content, meta title/description, and an image): clicking the sidebar link navigated to the correct nested `/pages/.../....html` URL, loaded the right `document.title`/meta description/H1/content/image, and an unknown slug correctly showed the not-found state. Test articles and image cleaned up afterward.

@@ -2,6 +2,9 @@
   "siteName": "CMS Site",
   "homeTitle": "Welcome",
   "logoUrl": "",
+  "pages": "pages",
+  "isPageShortUrl": false,
+  "isSectionShortUrl": false,
   "imagePresets": {
     "article": [
       { "key": "600x600", "width": 600, "height": 600 },

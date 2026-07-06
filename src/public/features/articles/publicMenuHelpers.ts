@@ -1,3 +1,8 @@
+import {
+  getIsPageShortUrl,
+  getIsSectionShortUrl,
+  getPagesUrlSegment,
+} from '../../../shared/config/settings.ts'
 import type { PublicArticleRecord } from './publicArticlesApi'
 
 export type MenuFlag = 'showInHorizontalMenu' | 'showInVerticalMenu' | 'showInFooterMenu'
@@ -5,9 +10,8 @@ export type MenuFlag = 'showInHorizontalMenu' | 'showInVerticalMenu' | 'showInFo
 export type MenuNode = {
   id: string
   title: string
-  slug: string | null
-  type: 'page' | 'section' | 'external_url' | null
-  url: string | null
+  href: string
+  isExternal: boolean
   children: MenuNode[]
 }
 
@@ -36,13 +40,46 @@ function resolveParentId(parent: PublicArticleRecord['parent']): string | undefi
   return resolveArticleId(parent)
 }
 
+/**
+ * Builds the public URL for an article under one shared, configurable
+ * prefix (`settings.pages`) for both `section` and `page` articles —
+ * distinguished only by the trailing `.html` on pages. Each type has its own
+ * short-vs-nested toggle (`isPageShortUrl`/`isSectionShortUrl`): nested
+ * includes the full `parentChain` ancestor slugs, short drops them and uses
+ * only the article's own slug. `external_url` articles use their raw `url`
+ * instead.
+ */
+export function buildArticleHref(article: PublicArticleRecord): string {
+  if (article.type === 'external_url' && article.url) {
+    return article.url
+  }
+
+  const isPage = article.type === 'page'
+  const useShort = isPage ? getIsPageShortUrl() : getIsSectionShortUrl()
+
+  const ancestorSlugs = useShort
+    ? []
+    : (article.parentChain ?? [])
+        .map((item) => item.slug)
+        .filter((slug): slug is string => Boolean(slug))
+
+  const segments = article.slug ? [...ancestorSlugs, article.slug] : ancestorSlugs
+
+  if (segments.length === 0) {
+    return '/'
+  }
+
+  const suffix = isPage ? '.html' : ''
+
+  return `/${getPagesUrlSegment()}/${segments.join('/')}${suffix}`
+}
+
 function toMenuNode(article: PublicArticleRecord): MenuNode {
   return {
     id: resolveArticleId(article),
     title: article.title,
-    slug: article.slug ?? null,
-    type: article.type ?? null,
-    url: article.url ?? null,
+    href: buildArticleHref(article),
+    isExternal: article.type === 'external_url' && Boolean(article.url),
     children: [],
   }
 }
@@ -57,6 +94,19 @@ function sortByPosition(
       ...node,
       children: sortByPosition(node.children, positionById),
     }))
+}
+
+/**
+ * Extracts the lookup slug from a matched route path: the last non-empty
+ * path segment, with a trailing `.html` stripped if present. Works
+ * regardless of URL depth (short or nested style) since resolution always
+ * only needs the article's own slug.
+ */
+export function extractSlugFromPath(pathname: string): string {
+  const segments = pathname.split('/').filter(Boolean)
+  const last = segments[segments.length - 1] ?? ''
+
+  return last.endsWith('.html') ? last.slice(0, -'.html'.length) : last
 }
 
 export function buildMenuTree(articles: PublicArticleRecord[], flag: MenuFlag): MenuNode[] {
@@ -90,16 +140,4 @@ export function buildMenuTree(articles: PublicArticleRecord[], flag: MenuFlag): 
   }
 
   return sortByPosition(roots, positionById)
-}
-
-export function buildMenuNodeHref(node: MenuNode): string {
-  if (node.type === 'external_url' && node.url) {
-    return node.url
-  }
-
-  return node.slug ? `/${node.slug}` : '/'
-}
-
-export function isExternalMenuNode(node: MenuNode): boolean {
-  return node.type === 'external_url' && Boolean(node.url)
 }
