@@ -17,6 +17,7 @@ import { processFile, revokeVariantUrls } from './mediaProcessing'
 import { validateFiles } from './mediaValidation'
 import { MediaUploadDropzone } from './MediaUploadDropzone'
 import { MediaCard } from './MediaCard'
+import { Feedback } from '../Feedback'
 
 function pickLargestVariant(images: Record<string, ImageVariant>): ImageVariant | undefined {
   const variants = Object.values(images)
@@ -223,25 +224,19 @@ export function MediaFileUploader({
 
   return (
     <div className={`admin-media-uploader ${disabled ? 'is-disabled' : ''}`}>
-      {bannerErrors.length > 0 && (
-        <div className="alert alert-danger admin-media-uploader__errors" role="alert">
-          <div className="d-flex justify-content-between align-items-start gap-2">
-            <ul className="mb-0 ps-3">
-              {bannerErrors.map((error, index) => (
-                <li key={`${error.filename}-${error.code}-${index}`}>
-                  {error.filename}: {error.message}
-                </li>
-              ))}
-            </ul>
-            <button
-              type="button"
-              className="btn-close"
-              aria-label="Dismiss errors"
-              onClick={() => setBannerErrors([])}
-            />
-          </div>
-        </div>
-      )}
+      <Feedback
+        message={
+          bannerErrors.length > 0
+            ? {
+                type: 'error',
+                text: bannerErrors
+                  .map((error) => `${error.filename}: ${error.message}`)
+                  .join('\n'),
+              }
+            : null
+        }
+        onClose={() => setBannerErrors([])}
+      />
 
       <MediaUploadDropzone
         multiple={multiple}

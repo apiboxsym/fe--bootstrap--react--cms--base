@@ -1,0 +1,8 @@
+{
+  "imagePresets": {
+    "article": [
+      { "key": "600x600", "width": 600, "height": 600 },
+      { "key": "150x150", "width": 150, "height": 150 }
+    ]
+  }
+}

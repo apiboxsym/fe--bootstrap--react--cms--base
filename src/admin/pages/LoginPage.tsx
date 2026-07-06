@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useAdminAuth } from '../auth/useAdminAuth'
 import { getAppEnv } from '../../shared/config/env'
+import { Feedback } from '../components/Feedback'
 
 type LocationState = {
   from?: string
@@ -80,11 +81,10 @@ export function LoginPage() {
             />
           </label>
 
-          {error ? (
-            <div className="alert alert-danger mb-0" role="alert">
-              {error}
-            </div>
-          ) : null}
+          <Feedback
+            message={error ? { type: 'error', text: error } : null}
+            onClose={() => setError(undefined)}
+          />
 
           <button className="btn btn-dark btn-lg" type="submit" disabled={submitting}>
             {submitting ? 'Signing in…' : 'Sign in'}

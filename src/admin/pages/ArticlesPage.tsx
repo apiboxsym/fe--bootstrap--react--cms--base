@@ -16,7 +16,8 @@ import {
 } from '../features/articles/articlesGridStorage'
 import type { ArticlesGridNavigationState } from '../features/articles/articlesGridRoute'
 import { useAdminAuth } from '../auth/useAdminAuth'
-import { HttpError } from '../../shared/types/http'
+import { useAdminApiErrorHandler } from '../auth/useAdminApiErrorHandler'
+import { Feedback } from '../components/Feedback'
 
 type BreadcrumbItem = {
   id: string
@@ -93,18 +94,6 @@ function formatParent(value?: ArticleRecord['parent']): string {
   return 'Root'
 }
 
-function getErrorMessage(error: unknown): string {
-  if (error instanceof HttpError && error.status === 401) {
-    return 'Article collection requires a valid JWT. Log in again and retry.'
-  }
-
-  if (error instanceof Error && error.message) {
-    return error.message
-  }
-
-  return 'Failed to load articles.'
-}
-
 function buildDeleteConfirmMessage(selectedCount: number, includesSection: boolean): string {
   if (includesSection) {
     return `Delete ${selectedCount} selected items? selected sections will remove all descendants`
@@ -115,6 +104,7 @@ function buildDeleteConfirmMessage(selectedCount: number, includesSection: boole
 
 export function ArticlesPage() {
   const { token } = useAdminAuth()
+  const handleApiError = useAdminApiErrorHandler()
   const articlesApi = useMemo(() => createArticlesApi(), [])
   const location = useLocation()
   const navigate = useNavigate()
@@ -256,7 +246,10 @@ export function ArticlesPage() {
         setNextPagePath(undefined)
         setBreadcrumbs([])
         setSelectedIds([])
-        setError(getErrorMessage(loadError))
+        const message = handleApiError(loadError, 'Failed to load articles.')
+        if (message) {
+          setError(message)
+        }
       })
       .finally(() => {
         if (!cancelled) {
@@ -267,7 +260,7 @@ export function ArticlesPage() {
     return () => {
       cancelled = true
     }
-  }, [articlesApi, currentParentId, filters, listingMode, reloadNonce, token])
+  }, [articlesApi, currentParentId, filters, handleApiError, listingMode, reloadNonce, token])
 
   useEffect(() => {
     if (!childMenu) {
@@ -328,7 +321,10 @@ export function ArticlesPage() {
       setTotalItems(response.totalItems)
       setNextPagePath(sanitizeArticleCursorPath(response.view?.next))
     } catch (loadError) {
-      setError(getErrorMessage(loadError))
+      const message = handleApiError(loadError, 'Failed to load articles.')
+      if (message) {
+        setError(message)
+      }
     } finally {
       setLoadingMore(false)
     }
@@ -347,7 +343,10 @@ export function ArticlesPage() {
       setNextPagePath(undefined)
       setReloadNonce((current) => current + 1)
     } catch (moveError) {
-      setError(getErrorMessage(moveError))
+      const message = handleApiError(moveError, 'Failed to move article.')
+      if (message) {
+        setError(message)
+      }
     } finally {
       setMovingArticleIri(undefined)
     }
@@ -413,7 +412,10 @@ export function ArticlesPage() {
       setSelectedIds([])
       setReloadNonce((current) => current + 1)
     } catch (deleteError) {
-      setError(getErrorMessage(deleteError))
+      const message = handleApiError(deleteError, 'Failed to delete selected articles.')
+      if (message) {
+        setError(message)
+      }
     } finally {
       setDeleting(false)
     }
@@ -451,11 +453,6 @@ export function ArticlesPage() {
           </div>
 
           <div className="d-flex gap-2 align-items-start">
-            <div className="admin-callout small">
-              Query rules: grid loads only active records. Root requests use
-              `isRoot=true`; child requests use current parent UUID with
-              `isRoot=false`.
-            </div>
             <Link className="btn btn-dark" to="/articles/new?type=section">
               New section
             </Link>
@@ -465,9 +462,13 @@ export function ArticlesPage() {
 
       <section className="admin-panel p-4 pb-4">
         <div className="d-flex flex-wrap gap-2 align-items-center mb-3">
-          <span className="fw-semibold">
-            Root
-          </span>
+          {breadcrumbs.length > 0 ? (
+            <Link className="fw-semibold text-decoration-none" to="/articles">
+              Root
+            </Link>
+          ) : (
+            <span className="fw-semibold">Root</span>
+          )}
           {breadcrumbs.map((breadcrumb, index) => (
             <div className="d-flex gap-2 align-items-center" key={breadcrumb.id}>
               <span className="text-secondary">{'>'}</span>
@@ -485,11 +486,10 @@ export function ArticlesPage() {
           ))}
         </div>
 
-        {notice ? (
-          <div className="alert alert-success" role="alert">
-            {notice}
-          </div>
-        ) : null}
+        <Feedback
+          message={notice ? { type: 'success', text: notice } : null}
+          onClose={() => setNotice(undefined)}
+        />
 
         <div className="row g-3">
           <div className="col-12 col-md-6 col-xl-2">
@@ -604,9 +604,10 @@ export function ArticlesPage() {
       <section className="admin-panel admin-articles-grid">
         {error ? (
           <div className="p-4">
-            <div className="alert alert-danger mb-0" role="alert">
-              {error}
-            </div>
+            <Feedback
+              message={{ type: 'error', text: error }}
+              onClose={() => setError(undefined)}
+            />
           </div>
         ) : null}
 

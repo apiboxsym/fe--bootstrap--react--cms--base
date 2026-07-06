@@ -33,6 +33,10 @@ Description: load default grid scope with `isRoot=true`, load child scopes with 
 Description: formalize the normalized `value` shape, controlled React props, loading/error/existing card states, parent-driven delete flow, and explicit save/export-to-base64 behavior for the Material UI uploader before implementation starts.
 Status: contract defined in `tasks/media-file-uploader-engineering-spec.md` and implemented as `MediaFileUploader` in `src/admin/components/media/` (Bootstrap-native instead of Material UI). Wired into the article editor as a local-only gallery field pending backend media support — see `tasks/backend-recommendations-media-uploader.md`.
 
+11. Persist the article gallery against the real `ArticleImage` backend resource. (In progress)
+Description: replace the local-only `images` state in the article editor with real load/create/update/delete calls against `/api/article_images`, following the order: save the article first, use the returned id to attach new images, and load the existing gallery on edit open.
+Status: backend resource confirmed in `docs.jsonld` and field-by-field in `tasks/answeres.md`. Implementation plan written in `tasks/article-gallery-persistence-spec.md`.
+
 ## Open Questions
 
 1. Confirm deployment strategy.
@@ -50,5 +54,6 @@ Description: choose the first entity that will serve as the baseline implementat
 5. Confirm whether the admin article list also needs a separate business-order mode by `position`.
 Description: cursor pagination is canonical for the general list, but drag/drop or sibling-order management may still need a distinct `position`-ordered flow.
 
-6. Confirm the backend contract for persisting the article image gallery.
+6. Confirm the backend contract for persisting the article image gallery. (Resolved)
 Description: `Article` has no media field and there is no `Media`/`ArticleImage` resource in `docs.jsonld` yet; the gallery in the article editor is local-only until this is resolved. See `tasks/backend-recommendations-media-uploader.md` for the proposed resource shape, endpoints, and base64-vs-multipart transport decision.
+Resolution: backend implemented `ArticleImage` (`/api/article_images`) and confirmed the exact field contract in `tasks/answeres.md`; wiring plan in `tasks/article-gallery-persistence-spec.md`.

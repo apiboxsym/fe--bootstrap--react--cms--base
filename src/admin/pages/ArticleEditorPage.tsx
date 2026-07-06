@@ -1,10 +1,19 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { createArticlesApi } from '../features/articles/articlesApi'
+import { createArticleImagesApi } from '../features/articles/articleImagesApi'
+import {
+  buildArticleImageIriFromId,
+  mapArticleImageRecordToMediaItem,
+} from '../features/articles/articleImagesApiHelpers'
 import { RichTextEditor } from '../components/RichTextEditor'
 import { DateTimePicker } from '../components/DateTimePicker'
 import { MediaFileUploader } from '../components/media/MediaFileUploader'
-import type { ImagePreset, MediaItem } from '../components/media/mediaTypes'
+import { Feedback } from '../components/Feedback'
+import { SavingModal } from '../components/SavingModal'
+import { exportMediaItemsWithBase64 } from '../components/media/mediaExport'
+import type { MediaItem } from '../components/media/mediaTypes'
+import { getImagePresets } from '../../shared/config/settings'
 import {
   buildRestoreFormState,
   buildSoftDeleteFormState,
@@ -15,7 +24,7 @@ import {
   type ArticleFormState,
 } from '../features/articles/articleFormTypes'
 import { useAdminAuth } from '../auth/useAdminAuth'
-import { HttpError } from '../../shared/types/http'
+import { useAdminApiErrorHandler } from '../auth/useAdminApiErrorHandler'
 import {
   buildArticlesGridFallbackPath,
   buildStoredArticlesGridPath,
@@ -23,10 +32,7 @@ import {
 } from '../features/articles/articlesGridRoute'
 import { readStoredArticlesGridContext } from '../features/articles/articlesGridStorage'
 
-const articleImagePresets: ImagePreset[] = [
-  { key: '600x600', width: 600, height: 600 },
-  { key: '150x150', width: 150, height: 150 },
-]
+const articleImagePresets = getImagePresets('article')
 
 const articleStatusOptions = [
   { value: '1', label: 'New' },
@@ -47,18 +53,6 @@ function resolveRequestedType(requestedType: string | null) {
     requestedType === 'section'
     ? requestedType
     : 'section'
-}
-
-function getErrorMessage(error: unknown): string {
-  if (error instanceof HttpError && error.status === 401) {
-    return 'Article editor requires a valid JWT. Log in again and retry.'
-  }
-
-  if (error instanceof Error && error.message) {
-    return error.message
-  }
-
-  return 'Failed to save article.'
 }
 
 function renderBooleanField(
@@ -95,6 +89,7 @@ function renderBooleanField(
 
 export function ArticleEditorPage() {
   const { token } = useAdminAuth()
+  const handleApiError = useAdminApiErrorHandler()
   const { articleId } = useParams()
   const isEditing = Boolean(articleId)
   const [searchParams] = useSearchParams()
@@ -103,6 +98,7 @@ export function ArticleEditorPage() {
     searchParams.get('parentId') ?? searchParams.get('parent')
   const navigate = useNavigate()
   const articlesApi = useMemo(() => createArticlesApi(), [])
+  const articleImagesApi = useMemo(() => createArticleImagesApi(), [])
   const [formState, setFormState] = useState<ArticleFormState>(
     createNewArticleFormState(
       resolveRequestedType(requestedType),
@@ -153,18 +149,26 @@ export function ArticleEditorPage() {
     setLoading(true)
     setError(undefined)
 
-    void articlesApi
-      .getOne(token, articleId)
-      .then((article) => {
+    void Promise.all([
+      articlesApi.getOne(token, articleId),
+      articleImagesApi.getCollection(token, articleId),
+    ])
+      .then(([article, imagesResponse]) => {
         if (cancelled) {
           return
         }
 
-        setFormState(createArticleFormState(article))
+        setFormState({
+          ...createArticleFormState(article),
+          images: imagesResponse.member.map(mapArticleImageRecordToMediaItem),
+        })
       })
       .catch((loadError) => {
         if (!cancelled) {
-          setError(getErrorMessage(loadError))
+          const message = handleApiError(loadError, 'Failed to load article.')
+          if (message) {
+            setError(message)
+          }
         }
       })
       .finally(() => {
@@ -176,7 +180,50 @@ export function ArticleEditorPage() {
     return () => {
       cancelled = true
     }
-  }, [articleId, articlesApi, requestedParentId, requestedType, token])
+  }, [
+    articleId,
+    articleImagesApi,
+    articlesApi,
+    handleApiError,
+    requestedParentId,
+    requestedType,
+    token,
+  ])
+
+  async function persistGalleryImages(
+    authToken: string,
+    articleIri: string,
+    items: MediaItem[],
+  ): Promise<string | undefined> {
+    if (items.length === 0) {
+      return undefined
+    }
+
+    const exportedItems = await exportMediaItemsWithBase64(items)
+
+    for (const item of exportedItems) {
+      try {
+        if (item.id) {
+          await articleImagesApi.update(
+            authToken,
+            buildArticleImageIriFromId(item.id),
+            item,
+          )
+        } else {
+          await articleImagesApi.create(authToken, articleIri, item)
+        }
+      } catch (imageError) {
+        const message = handleApiError(imageError, 'Failed to save image.')
+        if (!message) {
+          return 'Session expired while saving the gallery. Please sign in again.'
+        }
+
+        return `Article saved, but failed to save image "${item.filename}": ${message}`
+      }
+    }
+
+    return undefined
+  }
 
   async function submitForm(nextFormState: ArticleFormState) {
     if (!token) {
@@ -199,15 +246,27 @@ export function ArticleEditorPage() {
     try {
       const payload = toArticleUpsertPayload(nextFormState)
 
-      if (nextFormState.articleIri) {
-        await articlesApi.update(token, nextFormState.articleIri, payload)
-        navigateToArticlesGrid('Record saved successfully')
-      } else {
-        await articlesApi.create(token, payload)
-        navigateToArticlesGrid('Record saved successfully')
+      const articleIri = nextFormState.articleIri
+        ? (await articlesApi.update(token, nextFormState.articleIri, payload))['@id']
+        : (await articlesApi.create(token, payload))['@id']
+
+      const galleryError = await persistGalleryImages(
+        token,
+        articleIri,
+        nextFormState.images ?? [],
+      )
+
+      if (galleryError) {
+        setError(galleryError)
+        return
       }
+
+      navigateToArticlesGrid('Record saved successfully')
     } catch (submitError) {
-      setError(getErrorMessage(submitError))
+      const message = handleApiError(submitError, 'Failed to save article.')
+      if (message) {
+        setError(message)
+      }
     } finally {
       setSaving(false)
     }
@@ -251,12 +310,13 @@ export function ArticleEditorPage() {
         </div>
       </section>
 
+      <SavingModal open={saving} />
+
       <section className="admin-panel p-4">
-        {error ? (
-          <div className="alert alert-danger" role="alert">
-            {error}
-          </div>
-        ) : null}
+        <Feedback
+          message={error ? { type: 'error', text: error } : null}
+          onClose={() => setError(undefined)}
+        />
 
         {loading ? (
           <p className="text-secondary mb-0">Loading article editor...</p>
@@ -429,9 +489,8 @@ export function ArticleEditorPage() {
             <div>
               <div className="form-label mb-2">Gallery</div>
               <p className="small text-secondary mb-2">
-                Images are kept in this form only for now — the backend
-                `Article` resource does not yet expose a media field, so the
-                gallery is not saved.
+                New and reordered images are saved when you click Save below.
+                Deleting an already-saved image removes it immediately.
               </p>
               <MediaFileUploader
                 value={formState.images ?? []}
@@ -441,6 +500,25 @@ export function ArticleEditorPage() {
                     images,
                   }))
                 }
+                onRemoveRequest={async (item) => {
+                  if (!item.id || !token) {
+                    return true
+                  }
+
+                  try {
+                    await articleImagesApi.remove(
+                      token,
+                      buildArticleImageIriFromId(item.id),
+                    )
+                    return true
+                  } catch (removeError) {
+                    const message = handleApiError(removeError, 'Failed to delete image.')
+                    if (message) {
+                      setError(message)
+                    }
+                    return false
+                  }
+                }}
                 imagePresets={articleImagePresets}
               />
             </div>

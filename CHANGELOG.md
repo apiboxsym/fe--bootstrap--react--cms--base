@@ -69,3 +69,21 @@
 - Wired `MediaFileUploader` into the article editor (`ArticleEditorPage.tsx`) as a "Gallery" section, added as a local-only `images` field on `ArticleFormState`.
 - Confirmed against `http://127.0.0.1:8000/api/docs.jsonld` that the `Article` resource has no media/image field and no `Media` resource exists yet, so the gallery is not sent through `toArticleUpsertPayload` and does not persist across reloads.
 - Added `tasks/backend-recommendations-media-uploader.md` describing the proposed backend resource shape, required endpoints, base64-vs-multipart transport decision, delete/reorder/`isMain` contracts, and reusability requirements across future admin resources beyond articles.
+
+2026-07-06 16:11 EEST
+## Article Gallery Persistence, Feedback/Saving Modals, And Session-Expiry Redirect
+
+- Wired the article gallery to the real backend `ArticleImage` resource confirmed in `tasks/answeres.md` and planned in `tasks/article-gallery-persistence-spec.md`:
+  - added `articleImagesApi.ts` and `articleImagesApiHelpers.ts` for `GET/POST /api/article_images`, `PATCH` (description/isMain/position only), and `DELETE`
+  - `ArticleEditorPage.tsx` now loads the existing gallery on edit via `article.id` filter and maps it into `MediaItem[]`
+  - deleting an already-saved image calls `DELETE` immediately through `onRemoveRequest`; new local images are removed client-side only
+  - after a successful article create/update, new/changed gallery images are exported via `exportMediaItemsWithBase64` and persisted sequentially (`POST` for new items, `PATCH` for existing ones)
+- Added `src/shared/config/settings.json` and `settings.ts` as a static, shared JSON settings layer; `imagePresets` (currently `article`) now live there instead of being hardcoded in `ArticleEditorPage.tsx`.
+- Reworked feedback UI into a shared, standard component instead of ad-hoc inline alerts:
+  - added `FeedbackModal.tsx` (modal) and `Feedback.tsx` (routing wrapper), used across `LoginPage`, `ArticlesPage`, `ArticleEditorPage`, and `MediaFileUploader`
+  - fixed policy: `error` always renders as a modal, `success`/`warning`/`info` always render as an inline block; this is no longer configurable through settings
+- Added `SavingModal.tsx`, a non-dismissible spinner modal shown for the full duration of the article + gallery save flow in `ArticleEditorPage.tsx`.
+- Added `useAdminApiErrorHandler` in `src/admin/auth/`: any authenticated request that returns `401` now calls the existing `logout()` from `AdminAuthContext`, which clears the session and lets the existing `AdminRoute` guard redirect to `/login`. Replaced the per-page local `getErrorMessage` helpers in `ArticlesPage.tsx` and `ArticleEditorPage.tsx` with this shared hook.
+- Removed the "Query rules" callout from the articles grid header.
+- Fixed the articles grid breadcrumbs: `Root` is now a link back to `/articles` whenever the grid is scoped to a child section, matching the existing pattern for intermediate breadcrumb items.
+- Verified end-to-end against the real backend (login, image upload, save, spinner, success/error feedback, and session-expiry redirect), including a direct comparison of the same large `article_images` payload via `curl`, headless-browser `fetch`, and the real admin UI to rule out a frontend/backend performance issue reported in `tasks/bugs.txt`.
