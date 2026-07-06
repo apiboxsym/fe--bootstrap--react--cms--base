@@ -6,6 +6,7 @@
 - Renamed the grid's `Publication` column to `Status`, and updated `ArticleGridFilters`/localStorage persistence accordingly.
 - Removed the "Publication Status" dropdown from the article editor form, leaving only the "Status" field editable; `publicationStatus` continues to round-trip silently through the existing article payload.
 - Removed a stray "Write payloads convert `parent` to IRI automatically" sentence from the editor form's helper text.
+- Removed the "Deleted" option from the editor form's `Status` dropdown — the grid's `Status` filter still includes `Deleted` for viewing already soft-deleted records.
 
 2026-07-04 08:56 EEST
 ## Frontend Baseline And Admin Auth

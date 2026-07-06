@@ -38,7 +38,6 @@ const articleStatusOptions = [
   { value: '1', label: 'New' },
   { value: '2', label: 'Active' },
   { value: '3', label: 'In review' },
-  { value: '4', label: 'Deleted' },
 ]
 
 function resolveRequestedType(requestedType: string | null) {
