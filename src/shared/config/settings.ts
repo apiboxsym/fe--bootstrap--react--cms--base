@@ -19,6 +19,8 @@ export type Settings = {
   isSectionShortUrl: boolean
   verticalMenuType: VerticalMenuType
   showPageLoadingModal: boolean
+  homePreviewPageLimit: number
+  homePreviewSectionChildrenLimit: number
   imagePresets: Record<string, ImagePresetSetting[]>
 }
 
@@ -62,6 +64,14 @@ export function getVerticalMenuType(): VerticalMenuType {
 
 export function getShowPageLoadingModal(): boolean {
   return settings.showPageLoadingModal
+}
+
+export function getHomePreviewPageLimit(): number {
+  return settings.homePreviewPageLimit
+}
+
+export function getHomePreviewSectionChildrenLimit(): number {
+  return settings.homePreviewSectionChildrenLimit
 }
 
 export function getImagePresets(resource: string): ImagePresetSetting[] {

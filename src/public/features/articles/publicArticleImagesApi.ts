@@ -1,5 +1,5 @@
-import { createHttpClient } from '../../../shared/api/httpClient'
-import { getAppEnv } from '../../../shared/config/env'
+import { createHttpClient } from '../../../shared/api/httpClient.ts'
+import { getAppEnv } from '../../../shared/config/env.ts'
 
 export type PublicImageVariant = {
   width: number
@@ -35,6 +35,25 @@ function buildApiBaseUrl(): string {
   }
 
   return '/api'
+}
+
+/**
+ * Picks the main image's smallest available variant path, suitable for a
+ * compact preview card. Falls back to the first image when none is flagged
+ * `isMain`, and returns `undefined` when there is no usable variant.
+ */
+export function pickPreviewImagePath(images: PublicArticleImageRecord[]): string | undefined {
+  const main = images.find((image) => image.isMain) ?? images[0]
+
+  const variants = Object.values(main?.images ?? {}).filter(
+    (variant): variant is PublicImageVariant & { path: string } => Boolean(variant.path),
+  )
+
+  if (variants.length === 0) {
+    return undefined
+  }
+
+  return [...variants].sort((a, b) => a.width * a.height - b.width * b.height)[0].path
 }
 
 export function createPublicArticleImagesApi() {

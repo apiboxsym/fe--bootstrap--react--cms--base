@@ -1,5 +1,5 @@
-import { createHttpClient } from '../../../shared/api/httpClient'
-import { getAppEnv } from '../../../shared/config/env'
+import { createHttpClient } from '../../../shared/api/httpClient.ts'
+import { getAppEnv } from '../../../shared/config/env.ts'
 
 export type PublicArticleParentChainItem = {
   id: string
@@ -26,6 +26,7 @@ export type PublicArticleRecord = {
   showInHorizontalMenu?: boolean | null
   showInVerticalMenu?: boolean | null
   showInFooterMenu?: boolean | null
+  showPreviewOnHome?: boolean | null
 }
 
 type ArticleCollectionResponse = {
@@ -50,6 +51,10 @@ function buildApiBaseUrl(): string {
   }
 
   return '/api'
+}
+
+export function buildArticleChildrenPath(parentId: string): string {
+  return `/articles?parentId=${encodeURIComponent(parentId)}&status=2&order[id]=desc`
 }
 
 function isPublishedNow(article: PublicArticleRecord): boolean {
@@ -108,6 +113,30 @@ export function createPublicArticlesApi() {
       }
 
       return deduplicateById(articles).filter(isPublishedNow)
+    },
+
+    /**
+     * Fetches one cursor page of a section's direct children (`parentId`
+     * filter), for manual "load more" pagination — unlike `getPublishedArticles`,
+     * this does not auto-follow `view.next` internally. Pass the previous
+     * call's `nextPath` back in to fetch the following page.
+     */
+    async getArticleChildren(
+      parentId: string,
+      cursorPath?: string,
+    ): Promise<{ articles: PublicArticleRecord[]; nextPath?: string }> {
+      const path = cursorPath ?? buildArticleChildrenPath(parentId)
+
+      const response: ArticleCollectionResponse = await request(path, {
+        headers: {
+          Accept: 'application/ld+json',
+        },
+      })
+
+      return {
+        articles: response.member.filter(isPublishedNow),
+        nextPath: response.member.length > 0 ? response.view?.next : undefined,
+      }
     },
 
     async getArticleBySlug(slug: string): Promise<PublicArticleRecord | null> {

@@ -27,11 +27,11 @@ function parseIdFromIri(iri?: string): string | undefined {
   return match?.[1]
 }
 
-function resolveArticleId(article: PublicArticleRecord): string {
+export function resolveArticleId(article: PublicArticleRecord): string {
   return article.id ?? parseIdFromIri(article['@id']) ?? article['@id']
 }
 
-function resolveParentId(parent: PublicArticleRecord['parent']): string | undefined {
+export function resolveParentId(parent: PublicArticleRecord['parent']): string | undefined {
   if (!parent) {
     return undefined
   }
@@ -193,6 +193,54 @@ export function buildAccordionMenuItems(
     .map((article) => toMenuNode(article))
 
   return [{ ...toMenuNode(current), isActive: true }, ...children]
+}
+
+export type HomePreviewItem =
+  | { kind: 'page'; article: PublicArticleRecord }
+  | { kind: 'section'; article: PublicArticleRecord; children: PublicArticleRecord[] }
+
+/**
+ * Builds the home page's `showPreviewOnHome` list. Non-`section` articles
+ * (`page`, `external_url`) are capped at `pageLimit` stacked items. `section`
+ * articles are never capped at the top level — each renders its title plus
+ * its own direct (first-level) children, capped at `sectionChildrenLimit`,
+ * regardless of the children's own `showPreviewOnHome` flag (the section
+ * itself opted in on their behalf).
+ */
+export function buildHomePreviewItems(
+  articles: PublicArticleRecord[],
+  pageLimit: number,
+  sectionChildrenLimit: number,
+): HomePreviewItem[] {
+  const byPosition = (a: PublicArticleRecord, b: PublicArticleRecord) =>
+    (a.position ?? 0) - (b.position ?? 0)
+
+  const flagged = articles.filter((article) => article.showPreviewOnHome).sort(byPosition)
+
+  const items: HomePreviewItem[] = []
+  let pageCount = 0
+
+  for (const article of flagged) {
+    if (article.type === 'section') {
+      const sectionId = resolveArticleId(article)
+      const children = articles
+        .filter((candidate) => resolveParentId(candidate.parent) === sectionId)
+        .sort(byPosition)
+        .slice(0, sectionChildrenLimit)
+
+      items.push({ kind: 'section', article, children })
+      continue
+    }
+
+    if (pageCount >= pageLimit) {
+      continue
+    }
+
+    pageCount += 1
+    items.push({ kind: 'page', article })
+  }
+
+  return items
 }
 
 export function buildMenuTree(articles: PublicArticleRecord[], flag: MenuFlag): MenuNode[] {

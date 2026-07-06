@@ -5,6 +5,7 @@ import {
   buildAccordionMenuItems,
   buildArticleHref,
   buildBreadcrumbItems,
+  buildHomePreviewItems,
   buildMenuTree,
   extractSlugFromPath,
 } from '../src/public/features/articles/publicMenuHelpers.ts'
@@ -407,4 +408,67 @@ test('buildAccordionMenuItems falls back to the root list when the slug matches 
   const items = buildAccordionMenuItems(articles, 'does-not-exist')
 
   assert.deepEqual(items.map((item) => item.id), ['root1'])
+})
+
+test('buildHomePreviewItems only includes showPreviewOnHome articles', () => {
+  const articles = [
+    buildArticle('a', { showPreviewOnHome: true, position: 1 }),
+    buildArticle('b', { showPreviewOnHome: false, position: 2 }),
+  ]
+
+  const items = buildHomePreviewItems(articles, 5, 5)
+
+  assert.deepEqual(
+    items.map((item) => item.article.id),
+    ['a'],
+  )
+})
+
+test('buildHomePreviewItems caps non-section items at pageLimit, sorted by position', () => {
+  const articles = [
+    buildArticle('c', { showPreviewOnHome: true, position: 3 }),
+    buildArticle('a', { showPreviewOnHome: true, position: 1 }),
+    buildArticle('b', { showPreviewOnHome: true, position: 2 }),
+  ]
+
+  const items = buildHomePreviewItems(articles, 2, 5)
+
+  assert.deepEqual(
+    items.map((item) => item.article.id),
+    ['a', 'b'],
+  )
+})
+
+test('buildHomePreviewItems does not cap section items at the top level', () => {
+  const articles = [
+    buildArticle('s1', { type: 'section', showPreviewOnHome: true, position: 1 }),
+    buildArticle('s2', { type: 'section', showPreviewOnHome: true, position: 2 }),
+    buildArticle('s3', { type: 'section', showPreviewOnHome: true, position: 3 }),
+  ]
+
+  const items = buildHomePreviewItems(articles, 2, 5)
+
+  assert.deepEqual(
+    items.map((item) => item.article.id),
+    ['s1', 's2', 's3'],
+  )
+})
+
+test('buildHomePreviewItems fills a section with its own direct children, capped and sorted, regardless of their showPreviewOnHome flag', () => {
+  const articles = [
+    buildArticle('section', { type: 'section', showPreviewOnHome: true }),
+    buildArticle('child-c', { parent: '/api/articles/section', position: 3, showPreviewOnHome: false }),
+    buildArticle('child-a', { parent: '/api/articles/section', position: 1, showPreviewOnHome: false }),
+    buildArticle('child-b', { parent: '/api/articles/section', position: 2, showPreviewOnHome: false }),
+    buildArticle('grandchild', { parent: '/api/articles/child-a', position: 1 }),
+  ]
+
+  const items = buildHomePreviewItems(articles, 5, 2)
+
+  assert.equal(items.length, 1)
+  assert.equal(items[0].kind, 'section')
+  assert.deepEqual(
+    items[0].kind === 'section' ? items[0].children.map((child) => child.id) : [],
+    ['child-a', 'child-b'],
+  )
 })

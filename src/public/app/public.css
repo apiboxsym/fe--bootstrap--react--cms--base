@@ -186,3 +186,36 @@
   color: var(--app-copy);
   box-shadow: 0 24px 50px rgba(19, 42, 51, 0.28);
 }
+
+.public-preview__image-link {
+  display: block;
+}
+
+.public-preview__image {
+  width: 100%;
+  max-width: 12rem;
+  height: auto;
+  object-fit: cover;
+}
+
+.public-preview__title {
+  color: var(--app-copy);
+}
+
+.public-preview__title:hover {
+  color: var(--app-accent);
+}
+
+.public-preview__text :is(p, ul, ol):last-child {
+  margin-bottom: 0;
+}
+
+.public-preview__more {
+  color: var(--app-accent);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.public-preview__more:hover {
+  text-decoration: underline;
+}

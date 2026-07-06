@@ -1,3 +1,19 @@
+2026-07-07 00:18 EEST
+## Section Content Page Layout
+
+- Added `getArticleChildren(parentId, cursorPath?)` (and pure `buildArticleChildrenPath`) to `publicArticlesApi.ts`: fetches one `parentId`-filtered, `order[id]=desc` cursor page of a section's direct children at a time, for manual "Load more" pagination (does not auto-follow `view.next` internally, unlike `getPublishedArticles`).
+- `ContentPage.tsx` now gives `type=section` articles a dedicated layout: `h1` → `preview` text → the section's direct children as `StandardPreviewCard`s → a "Load more" cursor-pagination button → the `content` text. Non-`section` articles keep the original `h1` → `content` layout.
+- Fixed extensionless relative imports in `publicArticlesApi.ts`/`publicArticleImagesApi.ts` (`httpClient`/`env` imports) that only surfaced once a test imported these modules directly instead of type-only.
+
+2026-07-07 00:00 EEST
+## Home Page Preview Blocks
+
+- Added `showPreviewOnHome` to `PublicArticleRecord` and a new `buildHomePreviewItems` helper (`publicMenuHelpers.ts`) that splits `showPreviewOnHome` articles into standalone (`page`/`external_url`) items capped at `homePreviewPageLimit`, and `section` items (uncapped at the top level) each carrying their own direct children capped at `homePreviewSectionChildrenLimit`.
+- Added `homePreviewPageLimit` (default `5`) and `homePreviewSectionChildrenLimit` (default `6`) to `settings.json`/`settings.ts`.
+- Added `pickPreviewImagePath` to `publicArticleImagesApi.ts` (prefers the `isMain` image, smallest available variant path).
+- Added shared `StandardPreviewCard`/`PreviewLink` components (`src/public/components/StandardPreviewCard.tsx`): image left (if any) + title/preview text/"more ..." link right, with `title`/`alt` attributes set to the article's title on every link and image.
+- `HomePage.tsx` now renders this list above the `<h1>`: standalone items stacked one per row, sections as a title link followed by a 3-per-row grid of their children's preview cards. Reuses the existing `LoadingModal`/`showPageLoadingModal` setting while the article/image data loads.
+
 2026-07-06 23:34 EEST
 ## Configurable Public Loading Modal
 
