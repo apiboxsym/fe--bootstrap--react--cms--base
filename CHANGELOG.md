@@ -53,3 +53,19 @@
   - first-column checkbox selection and select-all for the current grid
   - bulk delete with confirm messaging
 - Removed type selection from the form and now derive create context from the grid action that opened the editor.
+
+2026-07-06 09:56 EEST
+## Reusable Media File Uploader And Article Gallery
+
+- Implemented the reusable `MediaFileUploader` component from `tasks/media-file-uploader-engineering-spec.md` in `src/admin/components/media/`, on Bootstrap-native markup instead of the originally specified Material UI:
+  - `mediaTypes.ts` for the normalized `MediaItem`/`ImageVariant`/props contract
+  - `mediaItemHelpers.ts` for position recalculation, single-main enforcement, reorder, and removal
+  - `mediaValidation.ts` for file type/size/`maxFiles` validation
+  - `mediaProcessing.ts` for client-side EXIF-corrected decode (`createImageBitmap`) and canvas resize/pad per image preset
+  - `mediaExport.ts` for explicit `exportMediaItemsWithBase64` save/export flow
+  - `MediaUploadDropzone.tsx`, `MediaCard.tsx`, `MediaFileUploader.tsx` for drag-and-drop upload, per-card loading/ready/existing/error states, main-image toggle, description field, and drag reorder
+  - gallery viewing via `yet-another-react-lightbox` (keyboard, swipe, and mobile support)
+- Added unit tests for the pure logic modules: `tests/media-item-helpers.test.ts` and `tests/media-validation.test.ts`.
+- Wired `MediaFileUploader` into the article editor (`ArticleEditorPage.tsx`) as a "Gallery" section, added as a local-only `images` field on `ArticleFormState`.
+- Confirmed against `http://127.0.0.1:8000/api/docs.jsonld` that the `Article` resource has no media/image field and no `Media` resource exists yet, so the gallery is not sent through `toArticleUpsertPayload` and does not persist across reloads.
+- Added `tasks/backend-recommendations-media-uploader.md` describing the proposed backend resource shape, required endpoints, base64-vs-multipart transport decision, delete/reorder/`isMain` contracts, and reusability requirements across future admin resources beyond articles.

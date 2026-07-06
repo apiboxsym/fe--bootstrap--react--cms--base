@@ -3,6 +3,8 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { createArticlesApi } from '../features/articles/articlesApi'
 import { RichTextEditor } from '../components/RichTextEditor'
 import { DateTimePicker } from '../components/DateTimePicker'
+import { MediaFileUploader } from '../components/media/MediaFileUploader'
+import type { ImagePreset, MediaItem } from '../components/media/mediaTypes'
 import {
   buildRestoreFormState,
   buildSoftDeleteFormState,
@@ -20,6 +22,11 @@ import {
   type ArticlesGridNavigationState,
 } from '../features/articles/articlesGridRoute'
 import { readStoredArticlesGridContext } from '../features/articles/articlesGridStorage'
+
+const articleImagePresets: ImagePreset[] = [
+  { key: '600x600', width: 600, height: 600 },
+  { key: '150x150', width: 150, height: 150 },
+]
 
 const articleStatusOptions = [
   { value: '1', label: 'New' },
@@ -418,6 +425,25 @@ export function ArticleEditorPage() {
                 }))
               }
             />
+
+            <div>
+              <div className="form-label mb-2">Gallery</div>
+              <p className="small text-secondary mb-2">
+                Images are kept in this form only for now — the backend
+                `Article` resource does not yet expose a media field, so the
+                gallery is not saved.
+              </p>
+              <MediaFileUploader
+                value={formState.images ?? []}
+                onChange={(images: MediaItem[]) =>
+                  setFormState((current) => ({
+                    ...current,
+                    images,
+                  }))
+                }
+                imagePresets={articleImagePresets}
+              />
+            </div>
 
             <label className="form-label">
               Meta Title

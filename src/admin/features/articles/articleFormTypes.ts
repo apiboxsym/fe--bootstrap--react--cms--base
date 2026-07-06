@@ -1,5 +1,6 @@
 import type { ArticleRecord, ArticleType } from './articlesApi'
 import type { ArticleUpsertPayload } from './articlesApiHelpers'
+import type { MediaItem } from '../../components/media/mediaTypes'
 
 function buildParentIriFromId(articleId: string): string {
   return `/api/articles/${articleId.replace(/^\/+|\/+$/g, '')}`
@@ -34,6 +35,12 @@ export type ArticleFormState = {
   publicationStatus: string
   status: string
   deletedAt: string
+  /**
+   * Local-only gallery state. The backend `Article` resource does not expose
+   * a media/images field yet (verified against docs.jsonld), so this is never
+   * sent through `toArticleUpsertPayload` and does not persist across reloads.
+   */
+  images?: MediaItem[]
 }
 
 export const emptyArticleFormState: ArticleFormState = {
@@ -56,6 +63,7 @@ export const emptyArticleFormState: ArticleFormState = {
   publicationStatus: '1',
   status: '2',
   deletedAt: '',
+  images: [],
 }
 
 export function createArticleFormState(article?: ArticleRecord): ArticleFormState {
@@ -83,6 +91,7 @@ export function createArticleFormState(article?: ArticleRecord): ArticleFormStat
     publicationStatus: String(article.publicationStatus ?? 1),
     status: String(article.status ?? 2),
     deletedAt: article.deletedAt ?? '',
+    images: [],
   }
 }
 
