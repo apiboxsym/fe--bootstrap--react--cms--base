@@ -87,3 +87,15 @@
 - Removed the "Query rules" callout from the articles grid header.
 - Fixed the articles grid breadcrumbs: `Root` is now a link back to `/articles` whenever the grid is scoped to a child section, matching the existing pattern for intermediate breadcrumb items.
 - Verified end-to-end against the real backend (login, image upload, save, spinner, success/error feedback, and session-expiry redirect), including a direct comparison of the same large `article_images` payload via `curl`, headless-browser `fetch`, and the real admin UI to rule out a frontend/backend performance issue reported in `tasks/bugs.txt`.
+
+2026-07-06 18:47 EEST
+## Public Homepage Layout, And Admin Breadcrumb/`parentChain` Fix Confirmed Live
+
+- Implemented the public homepage layout per `tasks/public-homepage-layout-spec.md`:
+  - `PublicLayout.tsx` is now the shared shell for all future public pages: navbar with logo + horizontal menu, sidebar with a nested vertical menu, sticky footer with a nested footer menu, and a content column rendered through `Outlet`
+  - added `src/public/features/articles/publicArticlesApi.ts` (anonymous `GET /api/articles?publicationStatus=2&order[position]=asc`, following `view.next` until a page comes back empty) and `publicMenuHelpers.ts` (pure `buildMenuTree`/`buildMenuNodeHref`, covered by `tests/public-menu-helpers.test.ts`)
+  - added `PublicNavbar.tsx`/`PublicHorizontalMenu.tsx` (click-to-toggle nested dropdown), `PublicSidebarMenu.tsx` (nested accordion), `PublicFooter.tsx` (always-expanded nested list), and `Breadcrumbs.tsx`
+  - added `siteName`, `homeTitle`, `logoUrl` to `src/shared/config/settings.json`/`settings.ts`; `HomePage.tsx` now renders empty breadcrumbs and an H1 from `homeTitle`, with content composition explicitly deferred to a follow-up task
+- Backend opened anonymous (no-JWT) `GET /api/articles` access during this task and started returning `parentChain`/`level`/`isRoot` on `Article` responses.
+- Investigated a report that the admin articles grid breadcrumbs only showed `Root > active` with no intermediate parents: confirmed live that the existing breadcrumb code (reading `parentChain`) was already correct — the gap was purely that backend had not been returning `parentChain` yet. Verified against a live 3-level-deep hierarchy that breadcrumbs now render the full chain correctly; no frontend change was needed.
+- Fixed a real bug found while verifying the public homepage against live data: `publicArticlesApi.ts`'s `view.next` pagination loop could follow a trailing cursor link that the backend returns past the end of the collection (`id[lt]=-11` style, mirroring a known quirk already guarded against in the admin article list); now stops once a page returns no members, regardless of `view.next`.

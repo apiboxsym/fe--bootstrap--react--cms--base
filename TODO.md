@@ -26,16 +26,21 @@ Description: replace page-based loading with Hydra `view.next` navigation and ca
 8. Return article editor saves back to the contextual grid with a flash notice.
 Description: after successful create or edit, navigate back to the matching article list scope, show `Record saved successfully` above the grid, and keep breadcrumb parent links intact.
 
-9. Align articles grid root loading, child loading, breadcrumbs, and editor return flow with `isRoot` and `parentChain`.
+9. Align articles grid root loading, child loading, breadcrumbs, and editor return flow with `isRoot` and `parentChain`. (Done)
 Description: load default grid scope with `isRoot=true`, load child scopes with `isRoot=false`, build breadcrumbs from backend `parentChain`, persist the last visited grid route in `localStorage` for save/cancel return, and add a refresh button before `Delete selection`.
+Status: verified end-to-end against a live 3-level-deep test hierarchy — breadcrumbs now render the full `Root > ... > active` chain once backend started returning `parentChain` on `Article` responses.
 
 10. Define the implementation-ready contract for a reusable media file uploader. (Done)
 Description: formalize the normalized `value` shape, controlled React props, loading/error/existing card states, parent-driven delete flow, and explicit save/export-to-base64 behavior for the Material UI uploader before implementation starts.
 Status: contract defined in `tasks/media-file-uploader-engineering-spec.md` and implemented as `MediaFileUploader` in `src/admin/components/media/` (Bootstrap-native instead of Material UI). Wired into the article editor as a local-only gallery field pending backend media support — see `tasks/backend-recommendations-media-uploader.md`.
 
-11. Persist the article gallery against the real `ArticleImage` backend resource. (In progress)
+11. Persist the article gallery against the real `ArticleImage` backend resource. (Done)
 Description: replace the local-only `images` state in the article editor with real load/create/update/delete calls against `/api/article_images`, following the order: save the article first, use the returned id to attach new images, and load the existing gallery on edit open.
-Status: backend resource confirmed in `docs.jsonld` and field-by-field in `tasks/answeres.md`. Implementation plan written in `tasks/article-gallery-persistence-spec.md`.
+Status: implemented per `tasks/article-gallery-persistence-spec.md` and verified end-to-end against the real backend (load on edit, immediate delete for saved images, create/update on article save).
+
+12. Build the public homepage layout shell (`PublicLayout`). (Done)
+Description: navbar (logo + horizontal menu), left sidebar (vertical menu), content area (breadcrumbs + H1 + placeholder), and sticky footer (footer menu), with menu items sourced from `Article` `showInHorizontalMenu`/`showInVerticalMenu`/`showInFooterMenu` flags at any nesting depth.
+Status: implemented per `tasks/public-homepage-layout-spec.md`. Backend opened anonymous `GET /api/articles` access during this task, which also unblocks the previously local-only article gallery follow-ups. Article/page routing and home content composition remain explicitly deferred to future tasks.
 
 ## Open Questions
 

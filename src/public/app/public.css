@@ -11,3 +11,150 @@
   border-radius: 1rem;
   box-shadow: 0 18px 40px rgba(19, 42, 51, 0.08);
 }
+
+.public-navbar {
+  background: rgba(255, 253, 248, 0.92);
+  border-bottom: 1px solid var(--app-border);
+}
+
+.public-navbar__brand {
+  display: flex;
+  align-items: center;
+  font-weight: 700;
+  font-size: 1.25rem;
+  text-decoration: none;
+  color: var(--app-copy);
+}
+
+.public-navbar__logo {
+  height: 2.25rem;
+  width: auto;
+}
+
+.public-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.public-nav__item {
+  position: relative;
+}
+
+.public-nav__link {
+  text-decoration: none;
+  color: var(--app-copy);
+  font-weight: 600;
+}
+
+.public-nav__link:hover {
+  color: var(--app-accent);
+}
+
+.public-nav__toggle {
+  border: 0;
+  background: transparent;
+  color: var(--app-muted);
+  padding: 0 0.25rem;
+  line-height: 1;
+}
+
+.public-nav__dropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 20;
+  min-width: 12rem;
+  margin: 0.5rem 0 0;
+  padding: 0.5rem;
+  list-style: none;
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+  border-radius: 0.75rem;
+  box-shadow: 0 18px 40px rgba(19, 42, 51, 0.14);
+}
+
+.public-nav__dropdown .public-nav__item {
+  padding: 0.25rem 0.5rem;
+}
+
+.public-layout__sidebar {
+  flex: 0 0 auto;
+  width: 100%;
+}
+
+@media (min-width: 992px) {
+  .public-layout__sidebar {
+    width: 16rem;
+  }
+}
+
+.public-sidebar__list,
+.public-sidebar__submenu {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.25rem;
+}
+
+.public-sidebar__submenu {
+  padding-left: 1rem;
+  margin-top: 0.25rem;
+}
+
+.public-sidebar__item {
+  display: grid;
+}
+
+.public-sidebar__link {
+  flex: 1 1 auto;
+  text-decoration: none;
+  color: var(--app-copy);
+  padding: 0.35rem 0;
+}
+
+.public-sidebar__link:hover {
+  color: var(--app-accent);
+}
+
+.public-sidebar__toggle {
+  border: 0;
+  background: transparent;
+  color: var(--app-muted);
+  width: 1.5rem;
+}
+
+.public-footer {
+  margin-top: auto;
+  background: rgba(19, 42, 51, 0.04);
+  border-top: 1px solid var(--app-border);
+}
+
+.public-footer__list,
+.public-footer__submenu {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+}
+
+.public-footer__submenu {
+  width: 100%;
+  padding-left: 1rem;
+  gap: 0.75rem;
+}
+
+.public-footer__link {
+  text-decoration: none;
+  color: var(--app-copy);
+}
+
+.public-footer__link:hover {
+  color: var(--app-accent);
+}
