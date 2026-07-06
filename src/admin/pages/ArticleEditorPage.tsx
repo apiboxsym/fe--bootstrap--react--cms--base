@@ -14,7 +14,12 @@ import {
 } from '../features/articles/articleFormTypes'
 import { useAdminAuth } from '../auth/useAdminAuth'
 import { HttpError } from '../../shared/types/http'
-import { parseArticleIdFromIri } from '../features/articles/articlesApiHelpers'
+import {
+  buildArticlesGridFallbackPath,
+  buildStoredArticlesGridPath,
+  type ArticlesGridNavigationState,
+} from '../features/articles/articlesGridRoute'
+import { readStoredArticlesGridContext } from '../features/articles/articlesGridStorage'
 
 const articleStatusOptions = [
   { value: '1', label: 'New' },
@@ -101,20 +106,22 @@ export function ArticleEditorPage() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string>()
 
-  function buildArticlesGridPath(parentId?: string | null) {
-    const normalizedParentId = parentId?.trim()
-
-    if (!normalizedParentId) {
-      return '/articles'
+  function navigateToArticlesGrid(notice?: string) {
+    const storedGridContext = readStoredArticlesGridContext()
+    const path = storedGridContext
+      ? buildStoredArticlesGridPath(storedGridContext)
+      : buildArticlesGridFallbackPath()
+    const navigationState: ArticlesGridNavigationState = {
+      restoreGridContext: Boolean(storedGridContext),
     }
 
-    return `/articles?parentId=${encodeURIComponent(normalizedParentId)}`
-  }
+    if (notice) {
+      navigationState.notice = notice
+    }
 
-  function navigateToArticlesGrid(parentId?: string | null) {
-    navigate(buildArticlesGridPath(parentId), {
+    navigate(path, {
       replace: true,
-      state: { notice: 'Record saved successfully' },
+      state: navigationState,
     })
   }
 
@@ -186,11 +193,11 @@ export function ArticleEditorPage() {
       const payload = toArticleUpsertPayload(nextFormState)
 
       if (nextFormState.articleIri) {
-        const updated = await articlesApi.update(token, nextFormState.articleIri, payload)
-        navigateToArticlesGrid(parseArticleIdFromIri(updated.parent))
+        await articlesApi.update(token, nextFormState.articleIri, payload)
+        navigateToArticlesGrid('Record saved successfully')
       } else {
-        const created = await articlesApi.create(token, payload)
-        navigateToArticlesGrid(parseArticleIdFromIri(created.parent))
+        await articlesApi.create(token, payload)
+        navigateToArticlesGrid('Record saved successfully')
       }
     } catch (submitError) {
       setError(getErrorMessage(submitError))
@@ -467,7 +474,7 @@ export function ArticleEditorPage() {
                   className="btn btn-outline-secondary"
                   type="button"
                   disabled={saving}
-                  onClick={() => navigate(buildArticlesGridPath(formState.parent))}
+                  onClick={() => navigateToArticlesGrid()}
                 >
                   Cancel
                 </button>

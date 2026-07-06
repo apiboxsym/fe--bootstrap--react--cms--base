@@ -7,17 +7,16 @@ import {
 } from '../features/articles/articlesApi'
 import {
   sanitizeArticleCursorPath,
-  parseArticleIdFromIri,
   type ArticleListingMode,
 } from '../features/articles/articlesApiHelpers'
+import {
+  readStoredArticlesGridContext,
+  writeStoredArticlesGridContext,
+  type ArticleGridFilters,
+} from '../features/articles/articlesGridStorage'
+import type { ArticlesGridNavigationState } from '../features/articles/articlesGridRoute'
 import { useAdminAuth } from '../auth/useAdminAuth'
 import { HttpError } from '../../shared/types/http'
-
-type ArticleFilterState = {
-  title: string
-  type: string
-  publicationStatus: string
-}
 
 type BreadcrumbItem = {
   id: string
@@ -30,7 +29,7 @@ type ChildMenuState = {
   left: number
 }
 
-const initialFilters: ArticleFilterState = {
+const initialFilters: ArticleGridFilters = {
   title: '',
   type: '',
   publicationStatus: '',
@@ -121,8 +120,18 @@ export function ArticlesPage() {
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const currentParentId = searchParams.get('parentId') ?? ''
-  const [listingMode, setListingMode] = useState<ArticleListingMode>('cursor')
-  const [filters, setFilters] = useState<ArticleFilterState>(initialFilters)
+  const navigationState = location.state as ArticlesGridNavigationState | null
+  const restoredGridContext =
+    navigationState?.restoreGridContext ? readStoredArticlesGridContext() : null
+  const shouldUseRestoredGridContext =
+    restoredGridContext?.pathname === location.pathname &&
+    restoredGridContext.search === location.search
+  const [listingMode, setListingMode] = useState<ArticleListingMode>(
+    shouldUseRestoredGridContext ? restoredGridContext.listingMode : 'cursor',
+  )
+  const [filters, setFilters] = useState<ArticleGridFilters>(
+    shouldUseRestoredGridContext ? restoredGridContext.filters : initialFilters,
+  )
   const [articles, setArticles] = useState<ArticleRecord[]>([])
   const [breadcrumbs, setBreadcrumbs] = useState<BreadcrumbItem[]>([])
   const [totalItems, setTotalItems] = useState(0)
@@ -150,6 +159,15 @@ export function ArticlesPage() {
   }, [location.pathname, location.search, location.state, navigate])
 
   useEffect(() => {
+    writeStoredArticlesGridContext({
+      pathname: location.pathname,
+      search: location.search,
+      listingMode,
+      filters,
+    })
+  }, [filters, listingMode, location.pathname, location.search])
+
+  useEffect(() => {
     if (!token) {
       setArticles([])
       setTotalItems(0)
@@ -166,6 +184,7 @@ export function ArticlesPage() {
       const collection = await articlesApi.getCollection(
         token,
         {
+          isRoot: !currentParentId,
           title: filters.title,
           type: filters.type,
           parentId: currentParentId || undefined,
@@ -179,19 +198,36 @@ export function ArticlesPage() {
       let nextBreadcrumbs: BreadcrumbItem[] = []
 
       if (currentParentId) {
-        const chain: BreadcrumbItem[] = []
-        let cursorId: string | null = currentParentId
+        try {
+          const currentArticle = await articlesApi.getOne(token, currentParentId)
+          const currentArticleId =
+            currentArticle.id ?? currentArticle['@id'].split('/').pop() ?? ''
+          const chain = Array.isArray(currentArticle.parentChain)
+            ? currentArticle.parentChain.filter(
+                (item): item is BreadcrumbItem =>
+                  Boolean(
+                    item &&
+                      typeof item.id === 'string' &&
+                      item.id.trim() &&
+                      typeof item.title === 'string' &&
+                      item.title.trim(),
+                  ),
+              )
+            : []
 
-        while (cursorId) {
-          const currentArticle = await articlesApi.getOne(token, cursorId)
-          chain.unshift({
-            id: cursorId,
-            title: currentArticle.title,
-          })
-          cursorId = parseArticleIdFromIri(currentArticle.parent)
+          nextBreadcrumbs =
+            currentArticleId && !chain.some((item) => item.id === currentArticleId)
+              ? [
+                  ...chain,
+                  {
+                    id: currentArticleId,
+                    title: currentArticle.title,
+                  },
+                ]
+              : chain
+        } catch {
+          nextBreadcrumbs = []
         }
-
-        nextBreadcrumbs = chain
       }
 
       if (cancelled) {
@@ -331,6 +367,7 @@ export function ArticlesPage() {
           nextPath
             ? undefined
             : {
+                isRoot: false,
                 parentId: article.id,
                 status: '2',
               },
@@ -415,9 +452,9 @@ export function ArticlesPage() {
 
           <div className="d-flex gap-2 align-items-start">
             <div className="admin-callout small">
-              Query rules: grid loads only active records. Child navigation uses
-              current parent UUID in the backend request and stores parent UUID in
-              create forms.
+              Query rules: grid loads only active records. Root requests use
+              `isRoot=true`; child requests use current parent UUID with
+              `isRoot=false`.
             </div>
             <Link className="btn btn-dark" to="/articles/new?type=section">
               New section
@@ -428,12 +465,9 @@ export function ArticlesPage() {
 
       <section className="admin-panel p-4 pb-4">
         <div className="d-flex flex-wrap gap-2 align-items-center mb-3">
-          <Link
-            className={`text-decoration-none ${!currentParentId ? 'fw-semibold' : ''}`}
-            to="/articles"
-          >
+          <span className="fw-semibold">
             Root
-          </Link>
+          </span>
           {breadcrumbs.map((breadcrumb, index) => (
             <div className="d-flex gap-2 align-items-center" key={breadcrumb.id}>
               <span className="text-secondary">{'>'}</span>
@@ -598,6 +632,17 @@ export function ArticlesPage() {
                 <th>Position</th>
                 <th>Published</th>
                 <th className="pe-4 text-end">
+                  <button
+                    className="btn btn-sm btn-outline-secondary me-2"
+                    type="button"
+                    disabled={loading || loadingMore || deleting || !!movingArticleIri}
+                    onClick={() => {
+                      setNextPagePath(undefined)
+                      setReloadNonce((current) => current + 1)
+                    }}
+                  >
+                    Refresh
+                  </button>
                   <button
                     className="btn btn-sm btn-outline-danger"
                     type="button"

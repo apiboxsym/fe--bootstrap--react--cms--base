@@ -2,6 +2,7 @@ export type ArticleFilters = {
   title?: string
   type?: string
   parentId?: string
+  isRoot?: boolean
   status?: string
   publicationStatus?: string
 }
@@ -32,7 +33,7 @@ export type ArticleUpsertPayload = {
 function appendFilter(
   params: URLSearchParams,
   key: keyof ArticleFilters,
-  value: string | number | undefined,
+  value: string | number | boolean | undefined,
 ) {
   if (value === undefined) {
     return
@@ -55,6 +56,7 @@ export function buildArticleCollectionPath(
   appendFilter(params, 'title', filters.title)
   appendFilter(params, 'type', filters.type)
   appendFilter(params, 'parentId', filters.parentId)
+  appendFilter(params, 'isRoot', filters.isRoot)
   appendFilter(params, 'status', filters.status)
   appendFilter(params, 'publicationStatus', filters.publicationStatus)
   params.set(

@@ -26,6 +26,12 @@ Description: replace page-based loading with Hydra `view.next` navigation and ca
 8. Return article editor saves back to the contextual grid with a flash notice.
 Description: after successful create or edit, navigate back to the matching article list scope, show `Record saved successfully` above the grid, and keep breadcrumb parent links intact.
 
+9. Align articles grid root loading, child loading, breadcrumbs, and editor return flow with `isRoot` and `parentChain`.
+Description: load default grid scope with `isRoot=true`, load child scopes with `isRoot=false`, build breadcrumbs from backend `parentChain`, persist the last visited grid route in `localStorage` for save/cancel return, and add a refresh button before `Delete selection`.
+
+10. Define the implementation-ready contract for a reusable media file uploader.
+Description: formalize the normalized `value` shape, controlled React props, loading/error/existing card states, parent-driven delete flow, and explicit save/export-to-base64 behavior for the Material UI uploader before implementation starts.
+
 ## Open Questions
 
 1. Confirm deployment strategy.
