@@ -41,12 +41,6 @@ const articleStatusOptions = [
   { value: '4', label: 'Deleted' },
 ]
 
-const publicationStatusOptions = [
-  { value: '1', label: 'Draft' },
-  { value: '2', label: 'Published' },
-  { value: '3', label: 'Archived' },
-]
-
 function resolveRequestedType(requestedType: string | null) {
   return requestedType === 'page' ||
     requestedType === 'external_url' ||
@@ -303,8 +297,7 @@ export function ArticleEditorPage() {
             {articleId ? 'Edit article' : 'Create article'}
           </h2>
           <p className="text-secondary mb-0">
-            Hidden parent field stores UUID. Write payloads convert `parent`
-            to IRI automatically. Leave `slug` empty when
+            Hidden parent field stores UUID. Leave `slug` empty when
             backend generation is desired.
           </p>
         </div>
@@ -414,51 +407,25 @@ export function ArticleEditorPage() {
               />
             </label>
 
-            <div className="row g-3">
-              <div className="col-12 col-md-6">
-                <label className="form-label">
-                  Publication Status
-                  <select
-                    className="form-select mt-2"
-                    value={formState.publicationStatus}
-                    onChange={(event) =>
-                      setFormState((current) => ({
-                        ...current,
-                        publicationStatus: event.target.value,
-                      }))
-                    }
-                  >
-                    {publicationStatusOptions.map((option) => (
-                      <option key={option.value} value={option.value}>
-                        {option.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              </div>
-
-              <div className="col-12 col-md-6">
-                <label className="form-label">
-                  Status
-                  <select
-                    className="form-select mt-2"
-                    value={formState.status}
-                    onChange={(event) =>
-                      setFormState((current) => ({
-                        ...current,
-                        status: event.target.value,
-                      }))
-                    }
-                  >
-                    {articleStatusOptions.map((option) => (
-                      <option key={option.value} value={option.value}>
-                        {option.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              </div>
-            </div>
+            <label className="form-label">
+              Status
+              <select
+                className="form-select mt-2"
+                value={formState.status}
+                onChange={(event) =>
+                  setFormState((current) => ({
+                    ...current,
+                    status: event.target.value,
+                  }))
+                }
+              >
+                {articleStatusOptions.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </label>
 
             <RichTextEditor
               label="Preview"

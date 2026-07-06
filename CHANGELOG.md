@@ -1,3 +1,12 @@
+2026-07-06 23:12 EEST
+## Admin Article Status Filter And Editor Form Cleanup
+
+- Replaced the admin articles grid's `Publication`/`publicationStatus` filter with a `Status` filter driven by the real backend `status` field (`StatusDictionary.php`: New/Active/In review/Deleted).
+- Removed the hardcoded `status: '2'` default from the grid's collection query — the grid now shows all statuses by default, and status-based restriction only ever happens via the explicit filter.
+- Renamed the grid's `Publication` column to `Status`, and updated `ArticleGridFilters`/localStorage persistence accordingly.
+- Removed the "Publication Status" dropdown from the article editor form, leaving only the "Status" field editable; `publicationStatus` continues to round-trip silently through the existing article payload.
+- Removed a stray "Write payloads convert `parent` to IRI automatically" sentence from the editor form's helper text.
+
 2026-07-04 08:56 EEST
 ## Frontend Baseline And Admin Auth
 

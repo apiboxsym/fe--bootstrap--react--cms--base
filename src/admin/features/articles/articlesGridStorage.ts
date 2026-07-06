@@ -5,7 +5,7 @@ const ARTICLES_GRID_CONTEXT_KEY = 'cms-admin-articles-grid-context'
 export type ArticleGridFilters = {
   title: string
   type: string
-  publicationStatus: string
+  status: string
 }
 
 export type StoredArticlesGridContext = {
@@ -23,7 +23,7 @@ function isArticleGridFilters(value: unknown): value is ArticleGridFilters {
   const candidate = value as Record<string, unknown>
   return typeof candidate.title === 'string' &&
     typeof candidate.type === 'string' &&
-    typeof candidate.publicationStatus === 'string'
+    typeof candidate.status === 'string'
 }
 
 function isStoredArticlesGridContext(value: unknown): value is StoredArticlesGridContext {

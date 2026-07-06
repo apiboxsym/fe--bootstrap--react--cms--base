@@ -33,7 +33,7 @@ type ChildMenuState = {
 const initialFilters: ArticleGridFilters = {
   title: '',
   type: '',
-  publicationStatus: '',
+  status: '',
 }
 
 const listingModeOptions: Array<{ value: ArticleListingMode; label: string }> = [
@@ -48,11 +48,12 @@ const articleTypeOptions = [
   { value: 'external_url', label: 'External URL' },
 ]
 
-const publicationStatusOptions = [
-  { value: '', label: 'Any publication state' },
-  { value: '1', label: 'Draft' },
-  { value: '2', label: 'Published' },
-  { value: '3', label: 'Archived' },
+const statusOptions = [
+  { value: '', label: 'Any status' },
+  { value: '1', label: 'New' },
+  { value: '2', label: 'Active' },
+  { value: '3', label: 'In review' },
+  { value: '4', label: 'Deleted' },
 ]
 
 const childTypeOptions = [
@@ -178,8 +179,7 @@ export function ArticlesPage() {
           title: filters.title,
           type: filters.type,
           parentId: currentParentId || undefined,
-          status: '2',
-          publicationStatus: filters.publicationStatus,
+          status: filters.status,
         },
         undefined,
         listingMode,
@@ -550,21 +550,21 @@ export function ArticlesPage() {
           </div>
 
           <div className="col-12 col-md-6 col-xl-3">
-            <label className="form-label" htmlFor="article-publication-status">
-              Publication
+            <label className="form-label" htmlFor="article-status">
+              Status
             </label>
             <select
-              id="article-publication-status"
+              id="article-status"
               className="form-select"
-              value={filters.publicationStatus}
+              value={filters.status}
               onChange={(event) =>
                 setFilters((current) => ({
                   ...current,
-                  publicationStatus: event.target.value,
+                  status: event.target.value,
                 }))
               }
             >
-              {publicationStatusOptions.map((option) => (
+              {statusOptions.map((option) => (
                 <option key={option.value || 'all'} value={option.value}>
                   {option.label}
                 </option>
@@ -629,7 +629,7 @@ export function ArticlesPage() {
                 <th>Title</th>
                 <th>Type</th>
                 <th>Parent</th>
-                <th>Publication</th>
+                <th>Status</th>
                 <th>Position</th>
                 <th>Published</th>
                 <th className="pe-4 text-end">
@@ -715,7 +715,7 @@ export function ArticlesPage() {
                     <td className="small text-secondary">
                       {formatParent(article.parent)}
                     </td>
-                    <td>{article.publicationStatus ?? 'Not set'}</td>
+                    <td>{article.status ?? 'Not set'}</td>
                     <td>{article.position ?? 'Not set'}</td>
                     <td className="small text-secondary">
                       {formatDate(article.publishedAt)}
