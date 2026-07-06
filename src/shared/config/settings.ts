@@ -9,6 +9,8 @@ export type ImagePresetSetting = {
 export type Settings = {
   siteName: string
   homeTitle: string
+  homeMetaTitle: string
+  homeMetaDescription: string
   logoUrl: string
   pages: string
   isPageShortUrl: boolean
@@ -24,6 +26,14 @@ export function getSiteName(): string {
 
 export function getHomeTitle(): string {
   return settings.homeTitle
+}
+
+export function getHomeMetaTitle(): string {
+  return settings.homeMetaTitle
+}
+
+export function getHomeMetaDescription(): string {
+  return settings.homeMetaDescription
 }
 
 export function getLogoUrl(): string {

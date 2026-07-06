@@ -10,23 +10,12 @@ import {
 } from '../features/articles/publicArticleImagesApi'
 import { buildBreadcrumbItems, extractSlugFromPath } from '../features/articles/publicMenuHelpers'
 import { Breadcrumbs } from '../components/Breadcrumbs'
+import { setMetaDescription } from '../utils/pageMeta'
 
 type ContentState =
   | { status: 'loading' }
   | { status: 'not-found' }
   | { status: 'ready'; article: PublicArticleRecord; images: PublicArticleImageRecord[] }
-
-function setMetaDescription(content: string) {
-  let tag = document.querySelector('meta[name="description"]')
-
-  if (!tag) {
-    tag = document.createElement('meta')
-    tag.setAttribute('name', 'description')
-    document.head.appendChild(tag)
-  }
-
-  tag.setAttribute('content', content)
-}
 
 export function ContentPage() {
   const location = useLocation()

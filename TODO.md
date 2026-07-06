@@ -58,6 +58,10 @@ Status: implemented per `tasks/public-content-page-loading-spec.md` — `Content
 Description: mirror the admin articles grid's `Root > ... > active` breadcrumb pattern on `ContentPage.tsx`, but with real public URL links. Root/home crumb label comes from the `homeTitle` setting; ancestor links are computed directly from `parentChain` using the existing section URL rules (`pages` prefix + `isSectionShortUrl`), since every `parentChain` ancestor is guaranteed to be a `section`.
 Status: implemented per `tasks/public-content-breadcrumbs-spec.md` — `buildBreadcrumbItems` in `publicMenuHelpers.ts`, wired above the `H1` in `ContentPage.tsx` (reusing the existing `Breadcrumbs.tsx` component unchanged). Verified end-to-end against a live 3-level test hierarchy: correct nested hrefs, active trailing crumb, and working navigation on ancestor click.
 
+17. Load the home page's meta tags from config. (Done)
+Description: `document.title`/`<meta name="description">` for `/` should come from `settings.json`, mirroring the `metaTitle`/`metaDescription` pattern already used for content pages instead of the static tags in `index.html`.
+Status: added `homeMetaTitle`/`homeMetaDescription` to `settings.json`/`settings.ts`; `HomePage.tsx` sets them on mount (`document.title = homeMetaTitle || homeTitle`) and resets on unmount, same lifecycle as `ContentPage.tsx`. Extracted the shared `setMetaDescription` helper into `src/public/utils/pageMeta.ts` to avoid duplicating it between the two pages. Verified live: `document.title` and meta description match the configured values.
+
 ## Open Questions
 
 1. Confirm deployment strategy.

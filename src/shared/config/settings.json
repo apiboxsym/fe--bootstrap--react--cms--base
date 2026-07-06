@@ -1,6 +1,8 @@
 {
   "siteName": "CMS Site",
   "homeTitle": "Welcome",
+  "homeMetaTitle": "CMS Site — Welcome",
+  "homeMetaDescription": "Public frontend shell for the CMS website.",
   "logoUrl": "",
   "pages": "pages",
   "isPageShortUrl": false,

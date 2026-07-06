@@ -1,7 +1,24 @@
+import { useEffect } from 'react'
 import { Breadcrumbs } from '../components/Breadcrumbs'
-import { getHomeTitle } from '../../shared/config/settings'
+import { setMetaDescription } from '../utils/pageMeta'
+import {
+  getHomeMetaDescription,
+  getHomeMetaTitle,
+  getHomeTitle,
+} from '../../shared/config/settings'
 
 export function HomePage() {
+  useEffect(() => {
+    const previousTitle = document.title
+    document.title = getHomeMetaTitle() || getHomeTitle()
+    setMetaDescription(getHomeMetaDescription())
+
+    return () => {
+      document.title = previousTitle
+      setMetaDescription('')
+    }
+  }, [])
+
   return (
     <>
       <Breadcrumbs items={[]} />

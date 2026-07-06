@@ -149,3 +149,11 @@
 - Wired `<Breadcrumbs items={buildBreadcrumbItems(article)} />` above the `H1` in `ContentPage.tsx` (only in the `ready` state); the existing `Breadcrumbs.tsx` component and `HomePage.tsx` (still passing an empty array) are unchanged.
 - Extended `tests/public-menu-helpers.test.ts` for `buildBreadcrumbItems` (root-level article, multi-level nested, short section style).
 - Verified end-to-end against a live 3-level test hierarchy: breadcrumb trail rendered correctly above the `H1` with working nested links, and clicking an ancestor crumb navigated to and rendered that section's own page correctly.
+
+2026-07-06 21:54 EEST
+## Home Page Meta Tags From Config
+
+- Added `homeMetaTitle`/`homeMetaDescription` to `src/shared/config/settings.json`/`settings.ts`, mirroring the `title`/`metaTitle`/`metaDescription` distinction already used for articles.
+- `HomePage.tsx` now sets `document.title` (`homeMetaTitle || homeTitle`) and `<meta name="description">` on mount, resetting both on unmount — same lifecycle already used by `ContentPage.tsx`.
+- Extracted the previously `ContentPage.tsx`-local `setMetaDescription` helper into `src/public/utils/pageMeta.ts` so both pages share one implementation instead of duplicating it.
+- Verified live: `document.title` and the meta description tag on `/` match the configured `homeMetaTitle`/`homeMetaDescription` values.
