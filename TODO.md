@@ -74,6 +74,14 @@ Status: removed the hardcoded `status: '2'` from `ArticlesPage.tsx`'s collection
 Description: the editor form had a separate "Publication Status" dropdown (Draft/Published/Archived) alongside the "Status" dropdown; only "Status" should be user-editable in the form.
 Status: removed the "Publication Status" `<select>` and its now-unused `publicationStatusOptions` constant from `ArticleEditorPage.tsx`, leaving a single standalone "Status" field. `formState.publicationStatus`/`ArticleUpsertPayload.publicationStatus` are left wired through `articleFormTypes.ts` unchanged (loaded from the existing article and round-tripped on save) since no UI now edits it. Also removed the stray "Write payloads convert `parent` to IRI automatically" sentence from the form's helper text. Removed the "Deleted" option from the form's `Status` dropdown (`articleStatusOptions`) — deletion stays a dedicated soft-delete action, not a status the form sets directly; the grid's `Status` filter still includes `Deleted` for viewing already-deleted records. Verified live: no "Publication Status" field or that sentence appear on the create/edit form, `tsc -b`/lint/tests pass, and the form still saves and loads correctly.
 
+21. Show a loading modal/spinner on the public site while data is in flight, instead of a flashing/incomplete layout. (Done)
+Description: on first load the navbar/sidebar/footer briefly rendered with empty menus before `PublicLayout`'s menu fetch resolved, and `ContentPage` showed a bare "Loading…" text card while fetching the article — both visible as a layout that "breaks"/shifts once data arrives.
+Status: added a shared `LoadingModal` (`src/public/components/LoadingModal.tsx`, styled via new `.public-loading-*` classes in `public.css`, mirroring the admin `SavingModal` pattern but public-only per the app boundary). `PublicLayout.tsx` tracks `menusLoading` and shows the modal (blocking backdrop) until the initial menu fetch settles; `ContentPage.tsx` shows it instead of the old inline "Loading…" card while the article/images fetch is in flight. Verified live with throttled network: modal appears on both initial home load and content-page navigation and clears once data is ready, with no console errors.
+
+22. Make the public loading modal configurable via settings. (Done)
+Description: whether the loading modal/spinner is shown should be controlled by a settings field rather than always on.
+Status: added `showPageLoadingModal: boolean` to `settings.json`/`settings.ts` (`getShowPageLoadingModal()`), default `true`. `PublicLayout.tsx` and `ContentPage.tsx` now gate `LoadingModal` on this setting. Verified live: with the setting `true` (default) the modal appears during loading; with it set to `false` the modal never appears; restored to `true` afterward.
+
 ## Open Questions
 
 1. Confirm deployment strategy.

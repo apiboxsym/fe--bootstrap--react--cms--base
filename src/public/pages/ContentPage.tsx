@@ -10,7 +10,9 @@ import {
 } from '../features/articles/publicArticleImagesApi'
 import { buildBreadcrumbItems, extractSlugFromPath } from '../features/articles/publicMenuHelpers'
 import { Breadcrumbs } from '../components/Breadcrumbs'
+import { LoadingModal } from '../components/LoadingModal'
 import { setMetaDescription } from '../utils/pageMeta'
+import { getShowPageLoadingModal } from '../../shared/config/settings'
 
 type ContentState =
   | { status: 'loading' }
@@ -76,11 +78,7 @@ export function ContentPage() {
   }, [state])
 
   if (state.status === 'loading') {
-    return (
-      <div className="public-card p-4 p-lg-5">
-        <p className="text-secondary mb-0">Loading…</p>
-      </div>
-    )
+    return <LoadingModal open={getShowPageLoadingModal()} />
   }
 
   if (state.status === 'not-found') {

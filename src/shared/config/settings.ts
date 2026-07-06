@@ -18,6 +18,7 @@ export type Settings = {
   isPageShortUrl: boolean
   isSectionShortUrl: boolean
   verticalMenuType: VerticalMenuType
+  showPageLoadingModal: boolean
   imagePresets: Record<string, ImagePresetSetting[]>
 }
 
@@ -57,6 +58,10 @@ export function getIsSectionShortUrl(): boolean {
 
 export function getVerticalMenuType(): VerticalMenuType {
   return settings.verticalMenuType
+}
+
+export function getShowPageLoadingModal(): boolean {
+  return settings.showPageLoadingModal
 }
 
 export function getImagePresets(resource: string): ImagePresetSetting[] {

@@ -1,3 +1,16 @@
+2026-07-06 23:34 EEST
+## Configurable Public Loading Modal
+
+- Added `showPageLoadingModal` (boolean, default `true`) to `settings.json`/`settings.ts` (`getShowPageLoadingModal()`).
+- `PublicLayout.tsx` and `ContentPage.tsx` now gate the `LoadingModal` on this setting instead of always showing it.
+
+2026-07-06 23:25 EEST
+## Public Site Loading Modal
+
+- Added a shared `LoadingModal` component (`src/public/components/LoadingModal.tsx`) with its own `.public-loading-*` styles in `public.css`, mirroring the admin `SavingModal` pattern (public-only, no cross-app import).
+- `PublicLayout.tsx` now shows the modal until its initial menu fetch settles, instead of briefly rendering the navbar/sidebar/footer with empty menus.
+- `ContentPage.tsx` now shows the modal instead of a bare "Loading…" text card while fetching the article and its images.
+
 2026-07-06 23:12 EEST
 ## Admin Article Status Filter And Editor Form Cleanup
 

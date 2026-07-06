@@ -5,11 +5,12 @@ import {
   type PublicArticleRecord,
 } from '../features/articles/publicArticlesApi'
 import { buildMenuTree, type MenuNode } from '../features/articles/publicMenuHelpers'
-import { getVerticalMenuType } from '../../shared/config/settings'
+import { getShowPageLoadingModal, getVerticalMenuType } from '../../shared/config/settings'
 import { PublicNavbar } from './PublicNavbar'
 import { PublicSidebarMenu } from './PublicSidebarMenu'
 import { PublicSidebarAccordionMenu } from './PublicSidebarAccordionMenu'
 import { PublicFooter } from './PublicFooter'
+import { LoadingModal } from './LoadingModal'
 
 type MenuState = {
   articles: PublicArticleRecord[]
@@ -23,6 +24,7 @@ const emptyMenus: MenuState = { articles: [], horizontal: [], vertical: [], foot
 export function PublicLayout() {
   const articlesApi = useMemo(() => createPublicArticlesApi(), [])
   const [menus, setMenus] = useState<MenuState>(emptyMenus)
+  const [menusLoading, setMenusLoading] = useState(true)
 
   useEffect(() => {
     let cancelled = false
@@ -46,6 +48,11 @@ export function PublicLayout() {
           setMenus(emptyMenus)
         }
       })
+      .finally(() => {
+        if (!cancelled) {
+          setMenusLoading(false)
+        }
+      })
 
     return () => {
       cancelled = true
@@ -54,6 +61,7 @@ export function PublicLayout() {
 
   return (
     <div className="public-app-shell d-flex flex-column min-vh-100">
+      <LoadingModal open={getShowPageLoadingModal() && menusLoading} />
       <PublicNavbar items={menus.horizontal} />
 
       <div className="container flex-grow-1 d-flex flex-column flex-lg-row gap-4 py-4">
