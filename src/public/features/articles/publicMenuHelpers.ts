@@ -1,8 +1,10 @@
 import {
+  getHomeTitle,
   getIsPageShortUrl,
   getIsSectionShortUrl,
   getPagesUrlSegment,
 } from '../../../shared/config/settings.ts'
+import type { BreadcrumbItem } from '../../components/Breadcrumbs'
 import type { PublicArticleRecord } from './publicArticlesApi'
 
 export type MenuFlag = 'showInHorizontalMenu' | 'showInVerticalMenu' | 'showInFooterMenu'
@@ -107,6 +109,40 @@ export function extractSlugFromPath(pathname: string): string {
   const last = segments[segments.length - 1] ?? ''
 
   return last.endsWith('.html') ? last.slice(0, -'.html'.length) : last
+}
+
+/**
+ * Builds the `Root > ... > active` breadcrumb trail for a content page,
+ * mirroring the admin articles grid pattern: a home crumb, one crumb per
+ * `parentChain` ancestor (always a `section`, so its link follows the same
+ * section URL rules as `buildArticleHref`), and the current article as the
+ * trailing, non-linked active crumb.
+ */
+export function buildBreadcrumbItems(article: PublicArticleRecord): BreadcrumbItem[] {
+  const items: BreadcrumbItem[] = [{ id: 'home', title: getHomeTitle(), href: '/' }]
+
+  const prefix = getPagesUrlSegment()
+  const shortSection = getIsSectionShortUrl()
+  const cumulativeSlugs: string[] = []
+
+  for (const ancestor of article.parentChain ?? []) {
+    cumulativeSlugs.push(ancestor.slug)
+    const segments = shortSection ? [ancestor.slug] : [...cumulativeSlugs]
+
+    items.push({
+      id: ancestor.id,
+      title: ancestor.title,
+      href: `/${prefix}/${segments.join('/')}`,
+    })
+  }
+
+  items.push({
+    id: resolveArticleId(article),
+    title: article.title,
+    href: buildArticleHref(article),
+  })
+
+  return items
 }
 
 export function buildMenuTree(articles: PublicArticleRecord[], flag: MenuFlag): MenuNode[] {

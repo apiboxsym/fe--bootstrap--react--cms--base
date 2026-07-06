@@ -8,7 +8,8 @@ import {
   createPublicArticleImagesApi,
   type PublicArticleImageRecord,
 } from '../features/articles/publicArticleImagesApi'
-import { extractSlugFromPath } from '../features/articles/publicMenuHelpers'
+import { buildBreadcrumbItems, extractSlugFromPath } from '../features/articles/publicMenuHelpers'
+import { Breadcrumbs } from '../components/Breadcrumbs'
 
 type ContentState =
   | { status: 'loading' }
@@ -106,6 +107,7 @@ export function ContentPage() {
 
   return (
     <>
+      <Breadcrumbs items={buildBreadcrumbItems(article)} />
       <h1 className="mb-0">{article.title}</h1>
 
       {article.content ? (

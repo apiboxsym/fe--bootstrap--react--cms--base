@@ -54,6 +54,10 @@ Status: fixed by requesting `order[id]=desc` instead (matching the canonical cur
 Description: single configurable `pages` URL prefix for both `section` and `page` articles (distinguished only by `.html`), independent `isPageShortUrl`/`isSectionShortUrl` short-vs-nested toggles, a catch-all public route that extracts the last URL slug, fetches the matching published article (title/content/meta tags/images), and renders it. Section and page render identically for now; child-listing for sections is deferred.
 Status: implemented per `tasks/public-content-page-loading-spec.md` — `ContentPage.tsx`, `publicArticleImagesApi.ts`, `getArticleBySlug`, and the updated `buildArticleHref`/settings. Verified end-to-end against a live test hierarchy: nested URL resolves correctly, `document.title`/meta description/H1/content/image all load, and an unknown slug renders the not-found state.
 
+16. Add breadcrumbs above the H1 on public content pages. (Done)
+Description: mirror the admin articles grid's `Root > ... > active` breadcrumb pattern on `ContentPage.tsx`, but with real public URL links. Root/home crumb label comes from the `homeTitle` setting; ancestor links are computed directly from `parentChain` using the existing section URL rules (`pages` prefix + `isSectionShortUrl`), since every `parentChain` ancestor is guaranteed to be a `section`.
+Status: implemented per `tasks/public-content-breadcrumbs-spec.md` — `buildBreadcrumbItems` in `publicMenuHelpers.ts`, wired above the `H1` in `ContentPage.tsx` (reusing the existing `Breadcrumbs.tsx` component unchanged). Verified end-to-end against a live 3-level test hierarchy: correct nested hrefs, active trailing crumb, and working navigation on ancestor click.
+
 ## Open Questions
 
 1. Confirm deployment strategy.

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import settingsData from '../src/shared/config/settings.json' with { type: 'json' }
 import {
   buildArticleHref,
+  buildBreadcrumbItems,
   buildMenuTree,
   extractSlugFromPath,
 } from '../src/public/features/articles/publicMenuHelpers.ts'
@@ -252,4 +253,66 @@ test('extractSlugFromPath ignores a trailing slash', () => {
 
 test('extractSlugFromPath returns an empty string for the root path', () => {
   assert.equal(extractSlugFromPath('/'), '')
+})
+
+test('buildBreadcrumbItems has just home + active for a root-level article', () => {
+  const items = buildBreadcrumbItems(
+    buildArticle('root', { type: 'section', slug: 'section-1', parentChain: [] }),
+  )
+
+  assert.deepEqual(
+    items.map((item) => [item.id, item.title, item.href]),
+    [
+      ['home', settingsData.homeTitle, '/'],
+      ['root', 'Article root', '/pages/section-1'],
+    ],
+  )
+})
+
+test('buildBreadcrumbItems builds one crumb per ancestor, nested style', () => {
+  const items = buildBreadcrumbItems(
+    buildArticle('leaf', {
+      type: 'page',
+      slug: 'leaf-page',
+      parentChain: [
+        { id: 'root', slug: 'section-1', title: 'Section 1' },
+        { id: 'mid', slug: 'section-1-1', title: 'Section 1.1' },
+      ],
+    }),
+  )
+
+  assert.deepEqual(
+    items.map((item) => [item.id, item.title, item.href]),
+    [
+      ['home', settingsData.homeTitle, '/'],
+      ['root', 'Section 1', '/pages/section-1'],
+      ['mid', 'Section 1.1', '/pages/section-1/section-1-1'],
+      ['leaf', 'Article leaf', '/pages/section-1/section-1-1/leaf-page.html'],
+    ],
+  )
+})
+
+test('buildBreadcrumbItems links each ancestor to its own slug only in short section style', () => {
+  const original = settingsData.isSectionShortUrl
+  settingsData.isSectionShortUrl = true
+
+  try {
+    const items = buildBreadcrumbItems(
+      buildArticle('leaf', {
+        type: 'page',
+        slug: 'leaf-page',
+        parentChain: [
+          { id: 'root', slug: 'section-1', title: 'Section 1' },
+          { id: 'mid', slug: 'section-1-1', title: 'Section 1.1' },
+        ],
+      }),
+    )
+
+    assert.deepEqual(
+      items.slice(1, 3).map((item) => item.href),
+      ['/pages/section-1', '/pages/section-1-1'],
+    )
+  } finally {
+    settingsData.isSectionShortUrl = original
+  }
 })

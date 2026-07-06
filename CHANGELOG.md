@@ -135,3 +135,17 @@
 - `settings.ts` now imports its JSON with the `with { type: 'json' }` attribute (needed for the Node test runner; Vite already handled bare JSON imports and continues to work with the attribute present).
 - Extended `tests/public-menu-helpers.test.ts` for the unified prefix, both short-style toggles, and `extractSlugFromPath`.
 - Verified end-to-end against a live test hierarchy (section → page with content, meta title/description, and an image): clicking the sidebar link navigated to the correct nested `/pages/.../....html` URL, loaded the right `document.title`/meta description/H1/content/image, and an unknown slug correctly showed the not-found state. Test articles and image cleaned up afterward.
+
+2026-07-06 21:31 EEST
+## Generated Favicon
+
+- Added `public/favicon.ico` (multi-resolution: 16/32/48/64px), generated from a rounded-square monogram in the app's existing accent color (`--app-accent`) with the first letter of `siteName`.
+- Linked it via `<link rel="icon" type="image/x-icon" href="/favicon.ico">` in both `index.html` and `admin.html`; served correctly by Vite from the new project-root `public/` directory for both entrypoints.
+
+2026-07-06 21:47 EEST
+## Public Content Page Breadcrumbs
+
+- Implemented `tasks/public-content-breadcrumbs-spec.md`: added `buildBreadcrumbItems(article)` to `publicMenuHelpers.ts`, building a `Root`(home)` > ... > active` trail from `parentChain` — the home crumb label comes from the `homeTitle` setting, and ancestor links are computed directly from `parentChain` slugs using the existing section URL rules (`pages` prefix + `isSectionShortUrl`), since every `parentChain` ancestor is guaranteed to be a `section`.
+- Wired `<Breadcrumbs items={buildBreadcrumbItems(article)} />` above the `H1` in `ContentPage.tsx` (only in the `ready` state); the existing `Breadcrumbs.tsx` component and `HomePage.tsx` (still passing an empty array) are unchanged.
+- Extended `tests/public-menu-helpers.test.ts` for `buildBreadcrumbItems` (root-level article, multi-level nested, short section style).
+- Verified end-to-end against a live 3-level test hierarchy: breadcrumb trail rendered correctly above the `H1` with working nested links, and clicking an ancestor crumb navigated to and rendered that section's own page correctly.
