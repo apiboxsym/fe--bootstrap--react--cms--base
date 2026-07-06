@@ -16,6 +16,7 @@ export type PublicArticleRecord = {
   url?: string | null
   parent?: string | PublicArticleRecord | null
   parentChain?: PublicArticleParentChainItem[] | null
+  isRoot?: boolean | null
   position?: number | null
   publishedAt?: string | null
   preview?: string | null

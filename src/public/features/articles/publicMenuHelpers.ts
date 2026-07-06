@@ -14,6 +14,7 @@ export type MenuNode = {
   title: string
   href: string
   isExternal: boolean
+  isActive?: boolean
   children: MenuNode[]
 }
 
@@ -143,6 +144,55 @@ export function buildBreadcrumbItems(article: PublicArticleRecord): BreadcrumbIt
   })
 
   return items
+}
+
+/**
+ * Builds the route-driven `accordion` vertical menu state: a pure function
+ * of the current page, not a click-driven expand/collapse state machine.
+ *
+ * - `currentSlug` falsy (home): every `isRoot && showInVerticalMenu` article,
+ *   flat, sorted by `position`.
+ * - Otherwise: resolves the current article by slug from the **full**
+ *   article list (regardless of its own `showInVerticalMenu` flag, since the
+ *   current page is always "shown" as the active item), then returns that
+ *   article as an active node followed by its direct
+ *   `showInVerticalMenu=true` children, sorted by `position`. Ancestors and
+ *   siblings are intentionally dropped — this menu has no memory beyond the
+ *   current page.
+ * - Falls back to the home/root list if the slug doesn't match any article.
+ */
+export function buildAccordionMenuItems(
+  articles: PublicArticleRecord[],
+  currentSlug: string | null,
+): MenuNode[] {
+  const byPosition = (a: PublicArticleRecord, b: PublicArticleRecord) =>
+    (a.position ?? 0) - (b.position ?? 0)
+
+  const buildRootItems = (): MenuNode[] =>
+    articles
+      .filter((article) => article.isRoot && article.showInVerticalMenu)
+      .sort(byPosition)
+      .map((article) => toMenuNode(article))
+
+  if (!currentSlug) {
+    return buildRootItems()
+  }
+
+  const current = articles.find((article) => article.slug === currentSlug)
+  if (!current) {
+    return buildRootItems()
+  }
+
+  const currentId = resolveArticleId(current)
+  const children = articles
+    .filter(
+      (article) =>
+        article.showInVerticalMenu && resolveParentId(article.parent) === currentId,
+    )
+    .sort(byPosition)
+    .map((article) => toMenuNode(article))
+
+  return [{ ...toMenuNode(current), isActive: true }, ...children]
 }
 
 export function buildMenuTree(articles: PublicArticleRecord[], flag: MenuFlag): MenuNode[] {

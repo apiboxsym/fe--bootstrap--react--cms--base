@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import type { MenuNode } from '../features/articles/publicMenuHelpers'
+import { getHomeTitle } from '../../shared/config/settings'
 
 function SidebarMenuItem({ node }: { node: MenuNode }) {
   const [expanded, setExpanded] = useState(false)
@@ -49,13 +50,21 @@ function SidebarMenuItem({ node }: { node: MenuNode }) {
 }
 
 export function PublicSidebarMenu({ items }: { items: MenuNode[] }) {
-  if (items.length === 0) {
-    return null
-  }
+  const location = useLocation()
+  const isHomeActive = location.pathname === '/'
 
   return (
     <nav aria-label="Sections" className="public-card public-sidebar p-3">
       <ul className="public-sidebar__list">
+        <li className="public-sidebar__item">
+          <Link
+            className={`public-sidebar__link${isHomeActive ? ' public-sidebar__link--active' : ''}`}
+            to="/"
+          >
+            {getHomeTitle()}
+          </Link>
+        </li>
+
         {items.map((node) => (
           <SidebarMenuItem key={node.id} node={node} />
         ))}

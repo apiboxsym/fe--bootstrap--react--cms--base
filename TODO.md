@@ -62,6 +62,10 @@ Status: implemented per `tasks/public-content-breadcrumbs-spec.md` — `buildBre
 Description: `document.title`/`<meta name="description">` for `/` should come from `settings.json`, mirroring the `metaTitle`/`metaDescription` pattern already used for content pages instead of the static tags in `index.html`.
 Status: added `homeMetaTitle`/`homeMetaDescription` to `settings.json`/`settings.ts`; `HomePage.tsx` sets them on mount (`document.title = homeMetaTitle || homeTitle`) and resets on unmount, same lifecycle as `ContentPage.tsx`. Extracted the shared `setMetaDescription` helper into `src/public/utils/pageMeta.ts` to avoid duplicating it between the two pages. Verified live: `document.title` and meta description match the configured values.
 
+18. Add configurable vertical menu modes (`all` / `accordion`). (Done)
+Description: `verticalMenuType` setting — `all` keeps the current full nested tree; `accordion` shows a route-driven drill-down (`Home` + current page + its direct children only, recomputed on every navigation, no manual expand/collapse state). `Home` entry added to both modes.
+Status: implemented per `tasks/public-vertical-menu-modes-spec.md` — `buildAccordionMenuItems` in `publicMenuHelpers.ts`, new `PublicSidebarAccordionMenu.tsx`, `Home` link added to `PublicSidebarMenu.tsx`, `PublicLayout.tsx` keeps the full article list and switches component by `getVerticalMenuType()`. Verified end-to-end against the exact `tasks/vertical_menu.md` example (Root 2 → Section 2 drill-down) and confirmed `all` mode still shows the full tree with siblings after adding `Home`.
+
 ## Open Questions
 
 1. Confirm deployment strategy.

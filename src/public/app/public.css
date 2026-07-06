@@ -121,6 +121,11 @@
   color: var(--app-accent);
 }
 
+.public-sidebar__link--active {
+  color: var(--app-accent);
+  font-weight: 700;
+}
+
 .public-sidebar__toggle {
   border: 0;
   background: transparent;

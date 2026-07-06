@@ -6,6 +6,8 @@ export type ImagePresetSetting = {
   height: number
 }
 
+export type VerticalMenuType = 'all' | 'accordion'
+
 export type Settings = {
   siteName: string
   homeTitle: string
@@ -15,6 +17,7 @@ export type Settings = {
   pages: string
   isPageShortUrl: boolean
   isSectionShortUrl: boolean
+  verticalMenuType: VerticalMenuType
   imagePresets: Record<string, ImagePresetSetting[]>
 }
 
@@ -50,6 +53,10 @@ export function getIsPageShortUrl(): boolean {
 
 export function getIsSectionShortUrl(): boolean {
   return settings.isSectionShortUrl
+}
+
+export function getVerticalMenuType(): VerticalMenuType {
+  return settings.verticalMenuType
 }
 
 export function getImagePresets(resource: string): ImagePresetSetting[] {

@@ -157,3 +157,16 @@
 - `HomePage.tsx` now sets `document.title` (`homeMetaTitle || homeTitle`) and `<meta name="description">` on mount, resetting both on unmount — same lifecycle already used by `ContentPage.tsx`.
 - Extracted the previously `ContentPage.tsx`-local `setMetaDescription` helper into `src/public/utils/pageMeta.ts` so both pages share one implementation instead of duplicating it.
 - Verified live: `document.title` and the meta description tag on `/` match the configured `homeMetaTitle`/`homeMetaDescription` values.
+
+2026-07-06 22:39 EEST
+## Configurable Vertical Menu Modes (`all` / `accordion`)
+
+- Implemented `tasks/public-vertical-menu-modes-spec.md` (from `tasks/vertical_menu.md`):
+  - added `verticalMenuType` (`"all" | "accordion"`, default `"all"`) to `settings.json`/`settings.ts`
+  - added `isRoot` to `PublicArticleRecord` (already returned by the backend)
+  - added `buildAccordionMenuItems(articles, currentSlug)` to `publicMenuHelpers.ts`: a pure, route-driven function (no manual expand/collapse state) — `null`/home slug returns `isRoot && showInVerticalMenu` articles flat; otherwise resolves the current article by slug from the **full** article list (regardless of its own flag) and returns it as an active node followed by its direct `showInVerticalMenu=true` children only, dropping ancestors and siblings entirely; falls back to the root list if the slug matches nothing
+  - `MenuNode` gained an optional `isActive` field
+  - new `PublicSidebarAccordionMenu.tsx` component; `PublicSidebarMenu.tsx` (the existing `all`-mode nested tree) gained a pinned `Home` link (from `homeTitle`), now present in both modes
+  - `PublicLayout.tsx` now keeps the full fetched article list in state (previously discarded after building the three menu trees) and switches between the two sidebar components via `getVerticalMenuType()`
+- Added 5 unit tests for `buildAccordionMenuItems` (home/root state, drilling into a root item, drilling into a nested child, a leaf with no children, unknown-slug fallback).
+- Verified end-to-end against the exact example from `tasks/vertical_menu.md`: navigating Home → Root 2 → Section 2 reproduced the described drill-down precisely (siblings and the previous parent disappear at each step), and `all` mode was re-checked afterward to confirm the full tree with siblings still renders correctly with `Home` added.

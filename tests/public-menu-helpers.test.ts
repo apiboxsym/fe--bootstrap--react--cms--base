@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import settingsData from '../src/shared/config/settings.json' with { type: 'json' }
 import {
+  buildAccordionMenuItems,
   buildArticleHref,
   buildBreadcrumbItems,
   buildMenuTree,
@@ -315,4 +316,95 @@ test('buildBreadcrumbItems links each ancestor to its own slug only in short sec
   } finally {
     settingsData.isSectionShortUrl = original
   }
+})
+
+test('buildAccordionMenuItems returns root items only when there is no current page', () => {
+  const articles = [
+    buildArticle('root1', { isRoot: true, showInVerticalMenu: true, position: 1 }),
+    buildArticle('root2', { isRoot: true, showInVerticalMenu: true, position: 2 }),
+    buildArticle('root3', { isRoot: true, showInVerticalMenu: true, position: 3 }),
+    buildArticle('other', { isRoot: false, showInVerticalMenu: true, parent: '/api/articles/root2' }),
+  ]
+
+  const items = buildAccordionMenuItems(articles, null)
+
+  assert.deepEqual(items.map((item) => item.id), ['root1', 'root2', 'root3'])
+  assert.ok(items.every((item) => !item.isActive))
+})
+
+test('buildAccordionMenuItems drills into a root item, dropping its siblings', () => {
+  const articles = [
+    buildArticle('root1', { isRoot: true, showInVerticalMenu: true, position: 1 }),
+    buildArticle('root2', { isRoot: true, showInVerticalMenu: true, position: 2, slug: 'root-2' }),
+    buildArticle('root3', { isRoot: true, showInVerticalMenu: true, position: 3 }),
+    buildArticle('section1', {
+      showInVerticalMenu: true,
+      position: 1,
+      parent: '/api/articles/root2',
+    }),
+    buildArticle('section2', {
+      showInVerticalMenu: true,
+      position: 2,
+      parent: '/api/articles/root2',
+    }),
+  ]
+
+  const items = buildAccordionMenuItems(articles, 'root-2')
+
+  assert.deepEqual(items.map((item) => item.id), ['root2', 'section1', 'section2'])
+  assert.equal(items[0].isActive, true)
+  assert.ok(items.slice(1).every((item) => !item.isActive))
+})
+
+test('buildAccordionMenuItems drills into a nested child, dropping its parent and siblings', () => {
+  const articles = [
+    buildArticle('root2', { isRoot: true, showInVerticalMenu: true, slug: 'root-2' }),
+    buildArticle('section1', {
+      showInVerticalMenu: true,
+      position: 1,
+      parent: '/api/articles/root2',
+    }),
+    buildArticle('section2', {
+      showInVerticalMenu: true,
+      position: 2,
+      parent: '/api/articles/root2',
+      slug: 'section-2',
+    }),
+    buildArticle('section2-1', {
+      showInVerticalMenu: true,
+      position: 1,
+      parent: '/api/articles/section2',
+    }),
+    buildArticle('section2-2', {
+      showInVerticalMenu: true,
+      position: 2,
+      parent: '/api/articles/section2',
+    }),
+  ]
+
+  const items = buildAccordionMenuItems(articles, 'section-2')
+
+  assert.deepEqual(items.map((item) => item.id), ['section2', 'section2-1', 'section2-2'])
+  assert.equal(items[0].isActive, true)
+})
+
+test('buildAccordionMenuItems shows just the active item when it has no eligible children', () => {
+  const articles = [
+    buildArticle('leaf', { type: 'page', slug: 'leaf-page', showInVerticalMenu: false }),
+  ]
+
+  const items = buildAccordionMenuItems(articles, 'leaf-page')
+
+  assert.deepEqual(items.map((item) => item.id), ['leaf'])
+  assert.equal(items[0].isActive, true)
+})
+
+test('buildAccordionMenuItems falls back to the root list when the slug matches nothing', () => {
+  const articles = [
+    buildArticle('root1', { isRoot: true, showInVerticalMenu: true, position: 1 }),
+  ]
+
+  const items = buildAccordionMenuItems(articles, 'does-not-exist')
+
+  assert.deepEqual(items.map((item) => item.id), ['root1'])
 })

@@ -1,18 +1,24 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Outlet } from 'react-router-dom'
-import { createPublicArticlesApi } from '../features/articles/publicArticlesApi'
+import {
+  createPublicArticlesApi,
+  type PublicArticleRecord,
+} from '../features/articles/publicArticlesApi'
 import { buildMenuTree, type MenuNode } from '../features/articles/publicMenuHelpers'
+import { getVerticalMenuType } from '../../shared/config/settings'
 import { PublicNavbar } from './PublicNavbar'
 import { PublicSidebarMenu } from './PublicSidebarMenu'
+import { PublicSidebarAccordionMenu } from './PublicSidebarAccordionMenu'
 import { PublicFooter } from './PublicFooter'
 
 type MenuState = {
+  articles: PublicArticleRecord[]
   horizontal: MenuNode[]
   vertical: MenuNode[]
   footer: MenuNode[]
 }
 
-const emptyMenus: MenuState = { horizontal: [], vertical: [], footer: [] }
+const emptyMenus: MenuState = { articles: [], horizontal: [], vertical: [], footer: [] }
 
 export function PublicLayout() {
   const articlesApi = useMemo(() => createPublicArticlesApi(), [])
@@ -29,6 +35,7 @@ export function PublicLayout() {
         }
 
         setMenus({
+          articles,
           horizontal: buildMenuTree(articles, 'showInHorizontalMenu'),
           vertical: buildMenuTree(articles, 'showInVerticalMenu'),
           footer: buildMenuTree(articles, 'showInFooterMenu'),
@@ -51,7 +58,11 @@ export function PublicLayout() {
 
       <div className="container flex-grow-1 d-flex flex-column flex-lg-row gap-4 py-4">
         <aside className="public-layout__sidebar">
-          <PublicSidebarMenu items={menus.vertical} />
+          {getVerticalMenuType() === 'accordion' ? (
+            <PublicSidebarAccordionMenu articles={menus.articles} />
+          ) : (
+            <PublicSidebarMenu items={menus.vertical} />
+          )}
         </aside>
 
         <main className="public-layout__content flex-grow-1 d-grid gap-4">
