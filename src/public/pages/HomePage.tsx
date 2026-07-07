@@ -8,6 +8,7 @@ import {
 } from '../features/articles/publicArticlesApi'
 import {
   createPublicArticleImagesApi,
+  pickMainImagePath,
   pickPreviewImagePath,
 } from '../features/articles/publicArticleImagesApi'
 import {
@@ -31,6 +32,7 @@ export function HomePage() {
   const [previewItems, setPreviewItems] = useState<HomePreviewItem[] | null>(null)
   const [contentItems, setContentItems] = useState<HomePreviewItem[] | null>(null)
   const [previewImages, setPreviewImages] = useState<Record<string, string>>({})
+  const [heroImages, setHeroImages] = useState<Record<string, string>>({})
 
   useEffect(() => {
     const previousTitle = document.title
@@ -69,9 +71,8 @@ export function HomePage() {
 
         const idsNeedingImage = new Set<string>()
         for (const item of [...items, ...contentList]) {
-          if (item.kind === 'page') {
-            idsNeedingImage.add(resolveArticleId(item.article))
-          } else {
+          idsNeedingImage.add(resolveArticleId(item.article))
+          if (item.kind === 'section') {
             for (const child of item.children) {
               idsNeedingImage.add(resolveArticleId(child))
             }
@@ -81,14 +82,25 @@ export function HomePage() {
         const entries = await Promise.all(
           [...idsNeedingImage].map(async (id) => {
             const images = await articleImagesApi.getArticleImages(id)
-            return [id, pickPreviewImagePath(images)] as const
+            return { id, previewPath: pickPreviewImagePath(images), heroPath: pickMainImagePath(images) }
           }),
         )
 
         if (!cancelled) {
           setPreviewImages(
             Object.fromEntries(
-              entries.filter((entry): entry is [string, string] => Boolean(entry[1])),
+              entries
+                .filter((entry): entry is typeof entry & { previewPath: string } =>
+                  Boolean(entry.previewPath),
+                )
+                .map((entry) => [entry.id, entry.previewPath]),
+            ),
+          )
+          setHeroImages(
+            Object.fromEntries(
+              entries
+                .filter((entry): entry is typeof entry & { heroPath: string } => Boolean(entry.heroPath))
+                .map((entry) => [entry.id, entry.heroPath]),
             ),
           )
         }
@@ -122,16 +134,30 @@ export function HomePage() {
               />
             ) : (
               <section key={resolveArticleId(item.article)}>
-                <PreviewLink article={item.article} className="h4 d-block mb-3 text-decoration-none">
-                  {item.article.title}
-                </PreviewLink>
+                <div className="d-flex flex-column flex-sm-row gap-3 mb-3">
+                  {previewImages[resolveArticleId(item.article)] ? (
+                    <PreviewLink article={item.article} className="public-preview__image-link flex-shrink-0">
+                      <img
+                        src={previewImages[resolveArticleId(item.article)]}
+                        alt={item.article.title}
+                        className="public-preview__image rounded"
+                      />
+                    </PreviewLink>
+                  ) : null}
 
-                {item.article.preview ? (
-                  <div
-                    className="public-preview__text mb-3"
-                    dangerouslySetInnerHTML={{ __html: item.article.preview }}
-                  />
-                ) : null}
+                  <div className="flex-grow-1 min-w-0">
+                    <PreviewLink article={item.article} className="h4 d-block mb-3 text-decoration-none">
+                      {item.article.title}
+                    </PreviewLink>
+
+                    {item.article.preview ? (
+                      <div
+                        className="public-preview__text"
+                        dangerouslySetInnerHTML={{ __html: item.article.preview }}
+                      />
+                    ) : null}
+                  </div>
+                </div>
 
                 {item.children.length > 0 ? (
                   <div className="row g-3 mt-1">
@@ -157,20 +183,75 @@ export function HomePage() {
         <div className="d-grid gap-4">
           {contentItems.map((item) =>
             item.kind === 'page' ? (
-              <StandardPreviewCard
-                key={resolveArticleId(item.article)}
-                article={item.article}
-                imagePath={previewImages[resolveArticleId(item.article)]}
-                text={item.article.content}
-              />
+              <div className="row g-4" key={resolveArticleId(item.article)}>
+                {heroImages[resolveArticleId(item.article)] ? (
+                  <div className="col-12 col-md-5 col-lg-4">
+                    <PreviewLink article={item.article} className="public-content__image-trigger">
+                      <img
+                        src={heroImages[resolveArticleId(item.article)]}
+                        alt={item.article.title}
+                        className="public-content__image rounded"
+                      />
+                    </PreviewLink>
+                  </div>
+                ) : null}
+
+                <div
+                  className={
+                    heroImages[resolveArticleId(item.article)] ? 'col-12 col-md-7 col-lg-8' : 'col-12'
+                  }
+                >
+                  <div className="public-card p-4 p-lg-5">
+                    <PreviewLink
+                      article={item.article}
+                      className="public-preview__title h5 d-block mb-3 text-decoration-none"
+                    >
+                      {item.article.title}
+                    </PreviewLink>
+
+                    {item.article.content ? (
+                      <div dangerouslySetInnerHTML={{ __html: item.article.content }} />
+                    ) : null}
+                  </div>
+                </div>
+              </div>
             ) : (
               <section key={resolveArticleId(item.article)}>
-                <PreviewLink article={item.article} className="h4 d-block mb-3 text-decoration-none">
-                  {item.article.title}
-                </PreviewLink>
+                <div className="row g-4">
+                  {heroImages[resolveArticleId(item.article)] ? (
+                    <div className="col-12 col-md-5 col-lg-4">
+                      <PreviewLink article={item.article} className="public-content__image-trigger">
+                        <img
+                          src={heroImages[resolveArticleId(item.article)]}
+                          alt={item.article.title}
+                          className="public-content__image rounded"
+                        />
+                      </PreviewLink>
+                    </div>
+                  ) : null}
+
+                  <div
+                    className={
+                      heroImages[resolveArticleId(item.article)] ? 'col-12 col-md-7 col-lg-8' : 'col-12'
+                    }
+                  >
+                    <div className="public-card p-4 p-lg-5">
+                      <PreviewLink
+                        article={item.article}
+                        className="public-preview__title h5 d-block mb-3 text-decoration-none"
+                      >
+                        {item.article.title}
+                      </PreviewLink>
+
+                      {item.article.content ? (
+                        <div dangerouslySetInnerHTML={{ __html: item.article.content }} />
+                      ) : null}
+                    </div>
+                  </div>
+                </div>
 
                 {item.children.length > 0 ? (
-                  <div className="row g-3 mt-1">
+                  <div className="row g-3 mt-4">
                     {item.children.map((child) => (
                       <div className="col-12 col-md-4" key={resolveArticleId(child)}>
                         <StandardPreviewCard
@@ -180,13 +261,6 @@ export function HomePage() {
                       </div>
                     ))}
                   </div>
-                ) : null}
-
-                {item.article.content ? (
-                  <div
-                    className="public-card p-4 p-lg-5 mt-3"
-                    dangerouslySetInnerHTML={{ __html: item.article.content }}
-                  />
                 ) : null}
               </section>
             ),

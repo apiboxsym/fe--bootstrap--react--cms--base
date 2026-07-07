@@ -34,11 +34,14 @@ export function StandardPreviewCard({
   article,
   imagePath,
   text,
+  showMoreLink = true,
 }: {
   article: PublicArticleRecord
   imagePath?: string
   /** Overrides which HTML text is shown; defaults to `article.preview` when omitted. */
   text?: string | null
+  /** Hide the "more ..." link — e.g. when `text` already shows the full `content` field. */
+  showMoreLink?: boolean
 }) {
   const displayText = text !== undefined ? text : article.preview
 
@@ -59,9 +62,11 @@ export function StandardPreviewCard({
           <div className="public-preview__text" dangerouslySetInnerHTML={{ __html: displayText }} />
         ) : null}
 
-        <PreviewLink article={article} className="public-preview__more">
-          more ...
-        </PreviewLink>
+        {showMoreLink ? (
+          <PreviewLink article={article} className="public-preview__more">
+            more ...
+          </PreviewLink>
+        ) : null}
       </div>
     </div>
   )
