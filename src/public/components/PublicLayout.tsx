@@ -1,16 +1,22 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Outlet } from 'react-router-dom'
+import { Outlet, useLocation } from 'react-router-dom'
 import {
   createPublicArticlesApi,
   type PublicArticleRecord,
 } from '../features/articles/publicArticlesApi'
 import { buildMenuTree, type MenuNode } from '../features/articles/publicMenuHelpers'
-import { getShowPageLoadingModal, getVerticalMenuType } from '../../shared/config/settings'
+import {
+  getHomeTitle,
+  getShowPageLoadingModal,
+  getSiteName,
+  getVerticalMenuType,
+} from '../../shared/config/settings'
 import { PublicNavbar } from './PublicNavbar'
 import { PublicSidebarMenu } from './PublicSidebarMenu'
 import { PublicSidebarAccordionMenu } from './PublicSidebarAccordionMenu'
 import { PublicFooter } from './PublicFooter'
 import { LoadingModal } from './LoadingModal'
+import { Breadcrumbs, type BreadcrumbItem } from './Breadcrumbs'
 
 type MenuState = {
   articles: PublicArticleRecord[]
@@ -21,10 +27,16 @@ type MenuState = {
 
 const emptyMenus: MenuState = { articles: [], horizontal: [], vertical: [], footer: [] }
 
+export type PublicLayoutOutletContext = {
+  setBreadcrumbTail: (items: BreadcrumbItem[]) => void
+}
+
 export function PublicLayout() {
+  const location = useLocation()
   const articlesApi = useMemo(() => createPublicArticlesApi(), [])
   const [menus, setMenus] = useState<MenuState>(emptyMenus)
   const [menusLoading, setMenusLoading] = useState(true)
+  const [breadcrumbTail, setBreadcrumbTail] = useState<BreadcrumbItem[]>([])
 
   useEffect(() => {
     let cancelled = false
@@ -59,12 +71,22 @@ export function PublicLayout() {
     }
   }, [articlesApi])
 
+  const isHome = location.pathname === '/'
+  const homeItem: BreadcrumbItem = isHome
+    ? { id: 'home', title: getHomeTitle(), href: '/', isActive: true }
+    : { id: 'home', title: getHomeTitle(), href: '/', linkTitle: getSiteName() }
+  const breadcrumbItems = [homeItem, ...breadcrumbTail]
+
   return (
     <div className="public-app-shell d-flex flex-column min-vh-100">
       <LoadingModal open={getShowPageLoadingModal() && menusLoading} />
       <PublicNavbar items={menus.horizontal} />
 
-      <div className="container flex-grow-1 d-flex flex-column flex-lg-row gap-4 py-4">
+      <div className="container pt-4">
+        <Breadcrumbs items={breadcrumbItems} />
+      </div>
+
+      <div className="container flex-grow-1 d-flex flex-column flex-lg-row gap-4 pt-3 pb-4">
         <aside className="public-layout__sidebar">
           {getVerticalMenuType() === 'accordion' ? (
             <PublicSidebarAccordionMenu articles={menus.articles} />
@@ -74,7 +96,7 @@ export function PublicLayout() {
         </aside>
 
         <main className="public-layout__content flex-grow-1 d-grid gap-4 align-content-start">
-          <Outlet />
+          <Outlet context={{ setBreadcrumbTail } satisfies PublicLayoutOutletContext} />
         </main>
       </div>
 

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useLocation } from 'react-router-dom'
+import { useLocation, useOutletContext } from 'react-router-dom'
 import Lightbox from 'yet-another-react-lightbox'
 import 'yet-another-react-lightbox/styles.css'
 import {
@@ -14,13 +14,13 @@ import {
   type PublicArticleImageRecord,
 } from '../features/articles/publicArticleImagesApi'
 import {
-  buildBreadcrumbItems,
+  buildBreadcrumbTailItems,
   extractSlugFromPath,
   resolveArticleId,
 } from '../features/articles/publicMenuHelpers'
-import { Breadcrumbs } from '../components/Breadcrumbs'
 import { LoadingModal } from '../components/LoadingModal'
 import { StandardPreviewCard } from '../components/StandardPreviewCard'
+import type { PublicLayoutOutletContext } from '../components/PublicLayout'
 import { setMetaDescription } from '../utils/pageMeta'
 import { getShowPageLoadingModal, getShowPagePreview } from '../../shared/config/settings'
 
@@ -38,6 +38,7 @@ type SectionChildrenState = {
 
 export function ContentPage() {
   const location = useLocation()
+  const { setBreadcrumbTail } = useOutletContext<PublicLayoutOutletContext>()
   const slug = extractSlugFromPath(location.pathname)
   const articlesApi = useMemo(() => createPublicArticlesApi(), [])
   const articleImagesApi = useMemo(() => createPublicArticleImagesApi(), [])
@@ -142,6 +143,14 @@ export function ContentPage() {
     }
   }, [state])
 
+  useEffect(() => {
+    setBreadcrumbTail(state.status === 'ready' ? buildBreadcrumbTailItems(state.article) : [])
+
+    return () => {
+      setBreadcrumbTail([])
+    }
+  }, [state, setBreadcrumbTail])
+
   async function handleLoadMoreChildren() {
     if (state.status !== 'ready' || !sectionChildren?.nextPath) {
       return
@@ -194,7 +203,6 @@ export function ContentPage() {
 
   return (
     <>
-      <Breadcrumbs items={buildBreadcrumbItems(article)} />
       <h1 className="mb-0">{article.title}</h1>
 
       <div className="row g-4">

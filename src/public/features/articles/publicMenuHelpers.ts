@@ -1,5 +1,4 @@
 import {
-  getHomeTitle,
   getIsPageShortUrl,
   getIsSectionShortUrl,
 } from '../../../shared/config/settings.ts'
@@ -111,14 +110,15 @@ export function extractSlugFromPath(pathname: string): string {
 }
 
 /**
- * Builds the `Root > ... > active` breadcrumb trail for a content page,
- * mirroring the admin articles grid pattern: a home crumb, one crumb per
- * `parentChain` ancestor (always a `section`, so its link follows the same
- * section URL rules as `buildArticleHref`), and the current article as the
- * trailing, non-linked active crumb.
+ * Builds the `... > active` breadcrumb tail for a content page — one crumb
+ * per `parentChain` ancestor (always a `section`, so its link follows the
+ * same section URL rules as `buildArticleHref`), and the current article as
+ * the trailing, non-linked active crumb. The leading home crumb is not
+ * included here — `PublicLayout` owns it, since it is shown on every page
+ * (including the home page itself), not just content pages.
  */
-export function buildBreadcrumbItems(article: PublicArticleRecord): BreadcrumbItem[] {
-  const items: BreadcrumbItem[] = [{ id: 'home', title: getHomeTitle(), href: '/' }]
+export function buildBreadcrumbTailItems(article: PublicArticleRecord): BreadcrumbItem[] {
+  const items: BreadcrumbItem[] = []
 
   const shortSection = getIsSectionShortUrl()
   const cumulativeSlugs: string[] = []
@@ -138,6 +138,7 @@ export function buildBreadcrumbItems(article: PublicArticleRecord): BreadcrumbIt
     id: resolveArticleId(article),
     title: article.title,
     href: buildArticleHref(article),
+    isActive: true,
   })
 
   return items

@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Breadcrumbs } from '../components/Breadcrumbs'
+import { useOutletContext } from 'react-router-dom'
 import { LoadingModal } from '../components/LoadingModal'
 import { PreviewLink, StandardPreviewCard } from '../components/StandardPreviewCard'
+import type { PublicLayoutOutletContext } from '../components/PublicLayout'
 import { setMetaDescription } from '../utils/pageMeta'
 import {
   createPublicArticlesApi,
@@ -27,6 +28,7 @@ import {
 } from '../../shared/config/settings'
 
 export function HomePage() {
+  const { setBreadcrumbTail } = useOutletContext<PublicLayoutOutletContext>()
   const articlesApi = useMemo(() => createPublicArticlesApi(), [])
   const articleImagesApi = useMemo(() => createPublicArticleImagesApi(), [])
   const [previewItems, setPreviewItems] = useState<HomePreviewItem[] | null>(null)
@@ -44,6 +46,10 @@ export function HomePage() {
       setMetaDescription('')
     }
   }, [])
+
+  useEffect(() => {
+    setBreadcrumbTail([])
+  }, [setBreadcrumbTail])
 
   useEffect(() => {
     let cancelled = false
@@ -119,8 +125,6 @@ export function HomePage() {
 
   return (
     <>
-      <Breadcrumbs items={[]} />
-
       {previewItems === null ? (
         <LoadingModal open={getShowPageLoadingModal()} />
       ) : (

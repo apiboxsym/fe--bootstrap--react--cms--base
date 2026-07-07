@@ -4,7 +4,7 @@ import settingsData from '../src/shared/config/settings.json' with { type: 'json
 import {
   buildAccordionMenuItems,
   buildArticleHref,
-  buildBreadcrumbItems,
+  buildBreadcrumbTailItems,
   buildHomeContentItems,
   buildHomePreviewItems,
   buildMenuTree,
@@ -243,22 +243,19 @@ test('extractSlugFromPath returns an empty string for the root path', () => {
   assert.equal(extractSlugFromPath('/'), '')
 })
 
-test('buildBreadcrumbItems has just home + active for a root-level article', () => {
-  const items = buildBreadcrumbItems(
+test('buildBreadcrumbTailItems returns just the active crumb for a root-level article', () => {
+  const items = buildBreadcrumbTailItems(
     buildArticle('root', { type: 'section', slug: 'section-1', parentChain: [] }),
   )
 
   assert.deepEqual(
     items.map((item) => [item.id, item.title, item.href]),
-    [
-      ['home', settingsData.homeTitle, '/'],
-      ['root', 'Article root', '/section-1'],
-    ],
+    [['root', 'Article root', '/section-1']],
   )
 })
 
-test('buildBreadcrumbItems builds one crumb per ancestor, nested style', () => {
-  const items = buildBreadcrumbItems(
+test('buildBreadcrumbTailItems builds one crumb per ancestor, nested style', () => {
+  const items = buildBreadcrumbTailItems(
     buildArticle('leaf', {
       type: 'page',
       slug: 'leaf-page',
@@ -272,7 +269,6 @@ test('buildBreadcrumbItems builds one crumb per ancestor, nested style', () => {
   assert.deepEqual(
     items.map((item) => [item.id, item.title, item.href]),
     [
-      ['home', settingsData.homeTitle, '/'],
       ['root', 'Section 1', '/section-1'],
       ['mid', 'Section 1.1', '/section-1/section-1-1'],
       ['leaf', 'Article leaf', '/section-1/section-1-1/leaf-page.html'],
@@ -280,12 +276,12 @@ test('buildBreadcrumbItems builds one crumb per ancestor, nested style', () => {
   )
 })
 
-test('buildBreadcrumbItems links each ancestor to its own slug only in short section style', () => {
+test('buildBreadcrumbTailItems links each ancestor to its own slug only in short section style', () => {
   const original = settingsData.isSectionShortUrl
   settingsData.isSectionShortUrl = true
 
   try {
-    const items = buildBreadcrumbItems(
+    const items = buildBreadcrumbTailItems(
       buildArticle('leaf', {
         type: 'page',
         slug: 'leaf-page',
@@ -297,7 +293,7 @@ test('buildBreadcrumbItems links each ancestor to its own slug only in short sec
     )
 
     assert.deepEqual(
-      items.slice(1, 3).map((item) => item.href),
+      items.slice(0, 2).map((item) => item.href),
       ['/section-1', '/section-1-1'],
     )
   } finally {
