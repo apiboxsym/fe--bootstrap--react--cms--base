@@ -15,6 +15,18 @@ function parseParentIdFromIri(articleIri?: unknown): string | null {
   return match?.[1] ?? null
 }
 
+function resolveParentId(parent: ArticleRecord['parent']): string {
+  if (!parent) {
+    return ''
+  }
+
+  if (typeof parent === 'string') {
+    return parseParentIdFromIri(parent) ?? ''
+  }
+
+  return parent.id ?? parseParentIdFromIri(parent['@id']) ?? ''
+}
+
 export type ArticleFormState = {
   articleIri?: string
   title: string
@@ -61,7 +73,7 @@ export const emptyArticleFormState: ArticleFormState = {
   metaTitle: '',
   metaDescription: '',
   publicationStatus: '1',
-  status: '2',
+  status: '1',
   deletedAt: '',
   images: [],
 }
@@ -78,7 +90,7 @@ export function createArticleFormState(article?: ArticleRecord): ArticleFormStat
     content: article.content ?? '',
     publishedAt: article.publishedAt ?? '',
     type: article.type ?? 'page',
-    parent: parseParentIdFromIri(article.parent) ?? '',
+    parent: resolveParentId(article.parent),
     slug: article.slug ?? '',
     url: article.url ?? '',
     showPreviewOnHome: article.showPreviewOnHome ?? false,

@@ -5,6 +5,7 @@ import {
   buildAccordionMenuItems,
   buildArticleHref,
   buildBreadcrumbItems,
+  buildHomeContentItems,
   buildHomePreviewItems,
   buildMenuTree,
   extractSlugFromPath,
@@ -464,6 +465,37 @@ test('buildHomePreviewItems fills a section with its own direct children, capped
   ]
 
   const items = buildHomePreviewItems(articles, 5, 2)
+
+  assert.equal(items.length, 1)
+  assert.equal(items[0].kind, 'section')
+  assert.deepEqual(
+    items[0].kind === 'section' ? items[0].children.map((child) => child.id) : [],
+    ['child-a', 'child-b'],
+  )
+})
+
+test('buildHomeContentItems only includes showContentOnHome articles, independent of showPreviewOnHome', () => {
+  const articles = [
+    buildArticle('a', { showContentOnHome: true, showPreviewOnHome: false, position: 1 }),
+    buildArticle('b', { showContentOnHome: false, showPreviewOnHome: true, position: 2 }),
+  ]
+
+  const items = buildHomeContentItems(articles, 5, 5)
+
+  assert.deepEqual(
+    items.map((item) => item.article.id),
+    ['a'],
+  )
+})
+
+test('buildHomeContentItems fills a section with its own direct children, same shape as buildHomePreviewItems', () => {
+  const articles = [
+    buildArticle('section', { type: 'section', showContentOnHome: true }),
+    buildArticle('child-b', { parent: '/api/articles/section', position: 2, showContentOnHome: false }),
+    buildArticle('child-a', { parent: '/api/articles/section', position: 1, showContentOnHome: false }),
+  ]
+
+  const items = buildHomeContentItems(articles, 5, 5)
 
   assert.equal(items.length, 1)
   assert.equal(items[0].kind, 'section')

@@ -11,6 +11,7 @@ import {
   pickPreviewImagePath,
 } from '../features/articles/publicArticleImagesApi'
 import {
+  buildHomeContentItems,
   buildHomePreviewItems,
   resolveArticleId,
   type HomePreviewItem,
@@ -28,6 +29,7 @@ export function HomePage() {
   const articlesApi = useMemo(() => createPublicArticlesApi(), [])
   const articleImagesApi = useMemo(() => createPublicArticleImagesApi(), [])
   const [previewItems, setPreviewItems] = useState<HomePreviewItem[] | null>(null)
+  const [contentItems, setContentItems] = useState<HomePreviewItem[] | null>(null)
   const [previewImages, setPreviewImages] = useState<Record<string, string>>({})
 
   useEffect(() => {
@@ -58,8 +60,15 @@ export function HomePage() {
         )
         setPreviewItems(items)
 
+        const contentList = buildHomeContentItems(
+          articles,
+          getHomePreviewPageLimit(),
+          getHomePreviewSectionChildrenLimit(),
+        )
+        setContentItems(contentList)
+
         const idsNeedingImage = new Set<string>()
-        for (const item of items) {
+        for (const item of [...items, ...contentList]) {
           if (item.kind === 'page') {
             idsNeedingImage.add(resolveArticleId(item.article))
           } else {
@@ -87,6 +96,7 @@ export function HomePage() {
       .catch(() => {
         if (!cancelled) {
           setPreviewItems([])
+          setContentItems([])
         }
       })
 
@@ -116,6 +126,13 @@ export function HomePage() {
                   {item.article.title}
                 </PreviewLink>
 
+                {item.article.preview ? (
+                  <div
+                    className="public-preview__text mb-3"
+                    dangerouslySetInnerHTML={{ __html: item.article.preview }}
+                  />
+                ) : null}
+
                 {item.children.length > 0 ? (
                   <div className="row g-3 mt-1">
                     {item.children.map((child) => (
@@ -136,11 +153,46 @@ export function HomePage() {
 
       <h1 className="mb-0">{getHomeTitle()}</h1>
 
-      <article className="public-card p-4 p-lg-5">
-        <p className="text-secondary mb-0">
-          Home page content composition is defined in a follow-up task.
-        </p>
-      </article>
+      {contentItems === null ? null : (
+        <div className="d-grid gap-4">
+          {contentItems.map((item) =>
+            item.kind === 'page' ? (
+              <StandardPreviewCard
+                key={resolveArticleId(item.article)}
+                article={item.article}
+                imagePath={previewImages[resolveArticleId(item.article)]}
+                text={item.article.content}
+              />
+            ) : (
+              <section key={resolveArticleId(item.article)}>
+                <PreviewLink article={item.article} className="h4 d-block mb-3 text-decoration-none">
+                  {item.article.title}
+                </PreviewLink>
+
+                {item.children.length > 0 ? (
+                  <div className="row g-3 mt-1">
+                    {item.children.map((child) => (
+                      <div className="col-12 col-md-4" key={resolveArticleId(child)}>
+                        <StandardPreviewCard
+                          article={child}
+                          imagePath={previewImages[resolveArticleId(child)]}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                ) : null}
+
+                {item.article.content ? (
+                  <div
+                    className="public-card p-4 p-lg-5 mt-3"
+                    dangerouslySetInnerHTML={{ __html: item.article.content }}
+                  />
+                ) : null}
+              </section>
+            ),
+          )}
+        </div>
+      )}
     </>
   )
 }

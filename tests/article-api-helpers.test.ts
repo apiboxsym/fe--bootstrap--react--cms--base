@@ -16,6 +16,7 @@ import {
   createNewArticleFormState,
   validateArticleFormState,
 } from '../src/admin/features/articles/articleFormTypes.ts'
+import { getArticlesItemsPerPage } from '../src/shared/config/settings.ts'
 
 test('buildArticleCollectionPath uses cursor contract by default', () => {
   const path = buildArticleCollectionPath({
@@ -27,7 +28,7 @@ test('buildArticleCollectionPath uses cursor contract by default', () => {
 
   assert.equal(
     path,
-    '/articles?type=page&parentId=01977a30-0000-7000-8000-000000000008&isRoot=true&publicationStatus=2&order%5Bid%5D=desc&itemsPerPage=10',
+    `/articles?type=page&parentId=01977a30-0000-7000-8000-000000000008&isRoot=true&publicationStatus=2&order%5Bid%5D=desc&itemsPerPage=${getArticlesItemsPerPage()}`,
   )
 })
 
@@ -43,7 +44,7 @@ test('buildArticleCollectionPath supports separate position mode', () => {
 
   assert.equal(
     path,
-    '/articles?parentId=01977a30-0000-7000-8000-000000000008&isRoot=false&status=2&order%5Bposition%5D=asc&itemsPerPage=10',
+    `/articles?parentId=01977a30-0000-7000-8000-000000000008&isRoot=false&status=2&order%5Bposition%5D=asc&itemsPerPage=${getArticlesItemsPerPage()}`,
   )
 })
 
@@ -323,7 +324,7 @@ test('createNewArticleFormState also accepts legacy parent iri query values', ()
   assert.equal(form.parent, '01977a30-0000-7000-8000-000000000008')
 })
 
-test('createArticleFormState accepts embedded parent object', () => {
+test('createArticleFormState resolves embedded parent object id from its @id', () => {
   const form = createArticleFormState({
     '@id': '/api/articles/child',
     title: 'Child',
@@ -334,5 +335,20 @@ test('createArticleFormState accepts embedded parent object', () => {
     },
   })
 
-  assert.equal(form.parent, '')
+  assert.equal(form.parent, 'parent')
+})
+
+test('createArticleFormState prefers the embedded parent object id field over its @id', () => {
+  const form = createArticleFormState({
+    '@id': '/api/articles/child',
+    title: 'Child',
+    type: 'page',
+    parent: {
+      '@id': '/api/articles/parent',
+      id: '01977a30-0000-7000-8000-000000000008',
+      title: 'Parent',
+    },
+  })
+
+  assert.equal(form.parent, '01977a30-0000-7000-8000-000000000008')
 })

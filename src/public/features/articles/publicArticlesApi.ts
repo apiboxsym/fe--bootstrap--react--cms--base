@@ -28,6 +28,7 @@ export type PublicArticleRecord = {
   showInVerticalMenu?: boolean | null
   showInFooterMenu?: boolean | null
   showPreviewOnHome?: boolean | null
+  showContentOnHome?: boolean | null
 }
 
 type ArticleCollectionResponse = {

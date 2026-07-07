@@ -199,23 +199,26 @@ export type HomePreviewItem =
   | { kind: 'page'; article: PublicArticleRecord }
   | { kind: 'section'; article: PublicArticleRecord; children: PublicArticleRecord[] }
 
+type HomeFlag = 'showPreviewOnHome' | 'showContentOnHome'
+
 /**
- * Builds the home page's `showPreviewOnHome` list. Non-`section` articles
- * (`page`, `external_url`) are capped at `pageLimit` stacked items. `section`
- * articles are never capped at the top level — each renders its title plus
- * its own direct (first-level) children, capped at `sectionChildrenLimit`,
- * regardless of the children's own `showPreviewOnHome` flag (the section
- * itself opted in on their behalf).
+ * Shared implementation behind `buildHomePreviewItems`/`buildHomeContentItems`.
+ * Non-`section` articles (`page`, `external_url`) are capped at `pageLimit`
+ * stacked items. `section` articles are never capped at the top level — each
+ * renders its title plus its own direct (first-level) children, capped at
+ * `sectionChildrenLimit`, regardless of the children's own flag value (the
+ * section itself opted in on their behalf).
  */
-export function buildHomePreviewItems(
+function buildHomeFlaggedItems(
   articles: PublicArticleRecord[],
+  flag: HomeFlag,
   pageLimit: number,
   sectionChildrenLimit: number,
 ): HomePreviewItem[] {
   const byPosition = (a: PublicArticleRecord, b: PublicArticleRecord) =>
     (a.position ?? 0) - (b.position ?? 0)
 
-  const flagged = articles.filter((article) => article.showPreviewOnHome).sort(byPosition)
+  const flagged = articles.filter((article) => article[flag]).sort(byPosition)
 
   const items: HomePreviewItem[] = []
   let pageCount = 0
@@ -241,6 +244,29 @@ export function buildHomePreviewItems(
   }
 
   return items
+}
+
+/**
+ * Builds the home page's `showPreviewOnHome` list, rendered above the `H1`.
+ */
+export function buildHomePreviewItems(
+  articles: PublicArticleRecord[],
+  pageLimit: number,
+  sectionChildrenLimit: number,
+): HomePreviewItem[] {
+  return buildHomeFlaggedItems(articles, 'showPreviewOnHome', pageLimit, sectionChildrenLimit)
+}
+
+/**
+ * Builds the home page's `showContentOnHome` list, rendered below the `H1`
+ * — same shape/caps as `buildHomePreviewItems`, independent flag.
+ */
+export function buildHomeContentItems(
+  articles: PublicArticleRecord[],
+  pageLimit: number,
+  sectionChildrenLimit: number,
+): HomePreviewItem[] {
+  return buildHomeFlaggedItems(articles, 'showContentOnHome', pageLimit, sectionChildrenLimit)
 }
 
 export function buildMenuTree(articles: PublicArticleRecord[], flag: MenuFlag): MenuNode[] {

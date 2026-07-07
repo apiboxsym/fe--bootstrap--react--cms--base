@@ -33,10 +33,15 @@ export function PreviewLink({
 export function StandardPreviewCard({
   article,
   imagePath,
+  text,
 }: {
   article: PublicArticleRecord
   imagePath?: string
+  /** Overrides which HTML text is shown; defaults to `article.preview` when omitted. */
+  text?: string | null
 }) {
+  const displayText = text !== undefined ? text : article.preview
+
   return (
     <div className="public-card public-preview d-flex flex-column flex-sm-row gap-3 p-3">
       {imagePath ? (
@@ -50,8 +55,8 @@ export function StandardPreviewCard({
           {article.title}
         </PreviewLink>
 
-        {article.preview ? (
-          <div className="public-preview__text" dangerouslySetInnerHTML={{ __html: article.preview }} />
+        {displayText ? (
+          <div className="public-preview__text" dangerouslySetInnerHTML={{ __html: displayText }} />
         ) : null}
 
         <PreviewLink article={article} className="public-preview__more">
