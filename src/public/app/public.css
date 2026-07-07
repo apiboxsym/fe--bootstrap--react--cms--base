@@ -5,6 +5,15 @@
     var(--public-hero);
 }
 
+.public-app-shell h1,
+.public-app-shell h2,
+.public-app-shell h3,
+.public-app-shell h4,
+.public-app-shell h5,
+.public-app-shell h6 {
+  line-height: 1.01;
+}
+
 .public-card {
   background: rgba(255, 253, 248, 0.88);
   border: 1px solid rgba(19, 42, 51, 0.1);
@@ -81,15 +90,48 @@
   padding: 0.25rem 0.5rem;
 }
 
-.public-layout__sidebar {
-  flex: 0 0 auto;
-  width: 100%;
+/*
+ * A shared 2-column, 2-row grid for the sidebar/content area. Row 1 (search
+ * field | page title) and row 2 (vertical menu | main content) each size to
+ * their tallest cell, so the sidebar and content columns' box tops align
+ * natively at every row regardless of either column's actual content height
+ * — no hand-tuned pixel offsets between unrelated elements (e.g. an <h1> and
+ * a search <input>) required.
+ */
+.public-layout__grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  grid-template-areas:
+    'search'
+    'title'
+    'sidebar'
+    'content';
+  gap: 1.5rem;
 }
 
 @media (min-width: 992px) {
-  .public-layout__sidebar {
-    width: 16rem;
+  .public-layout__grid {
+    grid-template-columns: 16rem 1fr;
+    grid-template-areas:
+      'search title'
+      'sidebar content';
   }
+}
+
+.public-layout__search {
+  grid-area: search;
+}
+
+.public-layout__title {
+  grid-area: title;
+}
+
+.public-layout__sidebar {
+  grid-area: sidebar;
+}
+
+.public-layout__content {
+  grid-area: content;
 }
 
 .public-sidebar__list,

@@ -1,3 +1,73 @@
+2026-07-07 21:38 EEST
+## Section Children Cards Now Full-Width On The Home Page
+
+- Removed `col-md-4` from the section-children grid in both the preview and content blocks on `HomePage.tsx` — child `StandardPreviewCard`s are now `col-12` (full width) instead of 3-per-row.
+
+2026-07-07 21:15 EEST
+## Home Page `<h1>` Aligned With The Search Field; Preview Moved Below It With An `hr` Separator
+
+- `HomePage.tsx` now uses the same shared-grid title slot as `ContentPage.tsx` (`setPageTitle(getHomeTitle())` via `PublicLayoutOutletContext`) instead of rendering its own local `<h1>` inside the content column — the home page's `<h1>` now sits in the layout's title row, top-aligned with the search field, exactly like content pages.
+- Reordered the home page body: `showPreviewOnHome` items now render *below* `<h1>` (previously above it), followed by an `<hr className="my-0" />` separator, followed by the `showContentOnHome` items — matching the requested "preview above the line, content below the line" structure.
+
+2026-07-07 20:50 EEST
+## Fixed Home Page `<h1>` Sinking When Preview/Content Blocks Are Empty
+
+- Root-caused a live report (screenshot) that `<h1>` sat well below the vertical menu's top edge on the home page: `HomePage.tsx` always rendered a `<div className="d-grid gap-4">` wrapper for the preview/content item lists even when the resolved list was an empty array — an empty grid row still consumes its share of `.public-layout__content`'s `gap-4` row gap, pushing everything after it down by 24px per empty wrapper.
+- Both wrappers are now only rendered when their list has at least one item (`items.length > 0`), otherwise nothing is rendered for that slot.
+- Verified live: with no articles currently flagged for either list, `<h1>` (and the vertical-menu block) now sit at the exact same top offset, confirmed via `getBoundingClientRect`.
+
+2026-07-07 20:20 EEST
+## Removed Redundant `mb-3` From The Public Search Form
+
+- Removed the `mb-3` class from `PublicSearchForm.tsx`'s `<form>` — spacing below the search field is already provided by the shared layout grid's row gap, so the extra margin was doubling up the gap to the vertical menu block beneath it.
+
+2026-07-07 20:05 EEST
+## Line-Height `1.01` For All Public Headings
+
+- Added a rule to `public.css` (`.public-app-shell h1..h6 { line-height: 1.01; }`) tightening heading line-height across the public site.
+
+2026-07-07 19:15 EEST
+## Shared Grid Layout For Sidebar/Content Row Alignment On Content Pages
+
+- Root-caused a live report (screenshot with reference markup) that a content page's `<h1>` and its first content block sat visibly lower than the search field and vertical-menu block beside them, even though their DOM box tops technically matched — the gap came from each column stacking elements of different heights (search field vs. `<h1>`, then menu box vs. content card) with no shared row boundaries between the two independent flex/grid columns.
+- Replaced the ad-hoc `align-content-start` fix (from the previous H1-sinking investigation) with a proper shared 2-row, 2-column CSS Grid (`.public-layout__grid` in `public.css`, `grid-template-areas: "search title" / "sidebar content"` at the `lg` breakpoint, stacked single-column below it) so row boundaries are shared — and therefore top-aligned — between the sidebar and content columns natively, with no hand-tuned pixel offsets.
+- `PublicLayout.tsx` now owns the page `<h1>` itself: added `setPageTitle` to `PublicLayoutOutletContext`, rendered conditionally in the grid's `title` area only when a page provides one. `ContentPage.tsx` now calls `setPageTitle(article.title)` (resetting on loading/not-found/unmount) instead of rendering its own `<h1>`; `HomePage.tsx` left its own local `<h1>` unchanged at this point (still resets the shared slot to `''` since its own layout — preview blocks above `<h1>` — didn't fit the shared-row model at the time).
+- Verified live via `getBoundingClientRect`: content-page search-field/title tops and menu/content-card tops now match exactly (127px and 205px respectively in the test), with no regression to the home page's existing layout.
+
+2026-07-07 18:40 EEST
+## Added The Public Search Field (UI Only)
+
+- Added `PublicSearchForm.tsx`: a Bootstrap `input-group` search field + "Go" button (touching, no gap), placed above the vertical menu block in `PublicLayout.tsx`'s sidebar column.
+- Submit is currently a no-op (`preventDefault`, no request/navigation) — search behavior itself is out of scope until a follow-up task defines it.
+
+2026-07-07 18:10 EEST
+## Breadcrumbs Moved Above The Vertical Menu; Unified Home Crumb Rule
+
+- Moved `<Breadcrumbs>` out of `HomePage.tsx`/`ContentPage.tsx` and into `PublicLayout.tsx`, rendered once above the sidebar/content row (previously rendered per-page, inside the content column, below the menu's top edge).
+- The leading home crumb is now always present, owned centrally by `PublicLayout.tsx`: plain (non-linked) text on the home page itself, a link to `/` with a `title` (tooltip) attribute equal to `siteName` on every other page.
+- Renamed `publicMenuHelpers.ts`'s `buildBreadcrumbItems` to `buildBreadcrumbTailItems` — it now returns only the ancestor-chain + active-article tail, not the home crumb; pages hand this tail up to the layout via a new `setBreadcrumbTail` outlet context setter.
+- Replaced `Breadcrumbs.tsx`'s positional "last item = active text" rule with an explicit `isActive` field on `BreadcrumbItem` — fixes an edge case where the not-found page's lone home crumb rendered as inert text instead of a link, since it was both first and last in a one-item array.
+- Updated `tests/public-menu-helpers.test.ts` for the renamed function and the dropped home crumb; verified live that the home page shows plain "Welcome" text and other pages (including not-found) show a working `/` link with the `CMS Site` tooltip.
+
+2026-07-07 17:40 EEST
+## Admin Grid: Omit `isRoot` When Any Filter Is Active
+
+- `ArticlesPage.tsx` no longer sends `isRoot` on `GET /api/articles` whenever `title`, `type`, or `status` filter has a value — search now spans the whole article tree instead of being implicitly scoped to root-level records. Behavior without any active filter is unchanged (`isRoot=true`/`false` by current grid scope).
+- Verified live via network interception: an unfiltered request includes `isRoot=true`; typing into the Title filter drops `isRoot` from the request entirely.
+
+2026-07-07 17:05 EEST
+## Home Page: Section Children Now Flag-Scoped, With Duplicate-Render Fix
+
+- Root-caused a live report that a `page` article with only `showContentOnHome=true` (not `showPreviewOnHome`) was incorrectly rendering above `<h1>` on the home page: `buildHomeFlaggedItems` (`publicMenuHelpers.ts`) pulled in *all* direct children of a flagged section regardless of the children's own flag value — a section being flagged pulled its children in "on their behalf," per an earlier task's explicit design.
+- A child now only appears inside its section's children grid if it carries the same flag as the section itself.
+- This surfaced a duplicate-render edge case: an article that is *both* independently flagged and a child of an independently-flagged section would render twice (once standalone, once inside the section's grid). Fixed by skipping a flagged non-section article at the top level when its parent section is also flagged (it already renders inside that section's grid).
+- Updated/added tests in `tests/public-menu-helpers.test.ts` for both `buildHomePreviewItems` and `buildHomeContentItems` covering flag-scoped children and the exclusion case. Verified live that the reported article no longer appears above `<h1>`.
+
+2026-07-07 16:45 EEST
+## Removed The "more ..." Link From `showContentOnHome` Cards
+
+- `StandardPreviewCard.tsx` gained an optional `showMoreLink` prop (default `true`); the home page's `showContentOnHome` block now passes `showMoreLink={false}` for non-`section` cards, since they already show the full `content` field — a "more ..." link back to the same page was redundant. The `showPreviewOnHome` block (teaser text) is unaffected.
+
 2026-07-07 11:49 EEST
 ## Removed The `pages` URL Prefix From Public Content Links
 

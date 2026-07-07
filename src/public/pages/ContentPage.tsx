@@ -38,7 +38,7 @@ type SectionChildrenState = {
 
 export function ContentPage() {
   const location = useLocation()
-  const { setBreadcrumbTail } = useOutletContext<PublicLayoutOutletContext>()
+  const { setBreadcrumbTail, setPageTitle } = useOutletContext<PublicLayoutOutletContext>()
   const slug = extractSlugFromPath(location.pathname)
   const articlesApi = useMemo(() => createPublicArticlesApi(), [])
   const articleImagesApi = useMemo(() => createPublicArticleImagesApi(), [])
@@ -145,11 +145,13 @@ export function ContentPage() {
 
   useEffect(() => {
     setBreadcrumbTail(state.status === 'ready' ? buildBreadcrumbTailItems(state.article) : [])
+    setPageTitle(state.status === 'ready' ? state.article.title : '')
 
     return () => {
       setBreadcrumbTail([])
+      setPageTitle('')
     }
-  }, [state, setBreadcrumbTail])
+  }, [state, setBreadcrumbTail, setPageTitle])
 
   async function handleLoadMoreChildren() {
     if (state.status !== 'ready' || !sectionChildren?.nextPath) {
@@ -203,8 +205,6 @@ export function ContentPage() {
 
   return (
     <>
-      <h1 className="mb-0">{article.title}</h1>
-
       <div className="row g-4">
         {mainImagePath ? (
           <div className="col-12 col-md-5 col-lg-4">

@@ -28,7 +28,7 @@ import {
 } from '../../shared/config/settings'
 
 export function HomePage() {
-  const { setBreadcrumbTail } = useOutletContext<PublicLayoutOutletContext>()
+  const { setBreadcrumbTail, setPageTitle } = useOutletContext<PublicLayoutOutletContext>()
   const articlesApi = useMemo(() => createPublicArticlesApi(), [])
   const articleImagesApi = useMemo(() => createPublicArticleImagesApi(), [])
   const [previewItems, setPreviewItems] = useState<HomePreviewItem[] | null>(null)
@@ -49,7 +49,12 @@ export function HomePage() {
 
   useEffect(() => {
     setBreadcrumbTail([])
-  }, [setBreadcrumbTail])
+    setPageTitle(getHomeTitle())
+
+    return () => {
+      setPageTitle('')
+    }
+  }, [setBreadcrumbTail, setPageTitle])
 
   useEffect(() => {
     let cancelled = false
@@ -127,7 +132,7 @@ export function HomePage() {
     <>
       {previewItems === null ? (
         <LoadingModal open={getShowPageLoadingModal()} />
-      ) : (
+      ) : previewItems.length > 0 ? (
         <div className="d-grid gap-4">
           {previewItems.map((item) =>
             item.kind === 'page' ? (
@@ -166,7 +171,7 @@ export function HomePage() {
                 {item.children.length > 0 ? (
                   <div className="row g-3 mt-1">
                     {item.children.map((child) => (
-                      <div className="col-12 col-md-4" key={resolveArticleId(child)}>
+                      <div className="col-12" key={resolveArticleId(child)}>
                         <StandardPreviewCard
                           article={child}
                           imagePath={previewImages[resolveArticleId(child)]}
@@ -179,11 +184,11 @@ export function HomePage() {
             ),
           )}
         </div>
-      )}
+      ) : null}
 
-      <h1 className="mb-0">{getHomeTitle()}</h1>
+      <hr className="my-0" />
 
-      {contentItems === null ? null : (
+      {contentItems && contentItems.length > 0 ? (
         <div className="d-grid gap-4">
           {contentItems.map((item) =>
             item.kind === 'page' ? (
@@ -257,7 +262,7 @@ export function HomePage() {
                 {item.children.length > 0 ? (
                   <div className="row g-3 mt-4">
                     {item.children.map((child) => (
-                      <div className="col-12 col-md-4" key={resolveArticleId(child)}>
+                      <div className="col-12" key={resolveArticleId(child)}>
                         <StandardPreviewCard
                           article={child}
                           imagePath={previewImages[resolveArticleId(child)]}
@@ -270,7 +275,7 @@ export function HomePage() {
             ),
           )}
         </div>
-      )}
+      ) : null}
     </>
   )
 }

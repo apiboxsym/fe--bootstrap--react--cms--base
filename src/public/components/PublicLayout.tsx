@@ -17,6 +17,7 @@ import { PublicSidebarAccordionMenu } from './PublicSidebarAccordionMenu'
 import { PublicFooter } from './PublicFooter'
 import { LoadingModal } from './LoadingModal'
 import { Breadcrumbs, type BreadcrumbItem } from './Breadcrumbs'
+import { PublicSearchForm } from './PublicSearchForm'
 
 type MenuState = {
   articles: PublicArticleRecord[]
@@ -29,6 +30,7 @@ const emptyMenus: MenuState = { articles: [], horizontal: [], vertical: [], foot
 
 export type PublicLayoutOutletContext = {
   setBreadcrumbTail: (items: BreadcrumbItem[]) => void
+  setPageTitle: (title: string) => void
 }
 
 export function PublicLayout() {
@@ -37,6 +39,7 @@ export function PublicLayout() {
   const [menus, setMenus] = useState<MenuState>(emptyMenus)
   const [menusLoading, setMenusLoading] = useState(true)
   const [breadcrumbTail, setBreadcrumbTail] = useState<BreadcrumbItem[]>([])
+  const [pageTitle, setPageTitle] = useState('')
 
   useEffect(() => {
     let cancelled = false
@@ -86,18 +89,26 @@ export function PublicLayout() {
         <Breadcrumbs items={breadcrumbItems} />
       </div>
 
-      <div className="container flex-grow-1 d-flex flex-column flex-lg-row gap-4 pt-3 pb-4">
-        <aside className="public-layout__sidebar">
-          {getVerticalMenuType() === 'accordion' ? (
-            <PublicSidebarAccordionMenu articles={menus.articles} />
-          ) : (
-            <PublicSidebarMenu items={menus.vertical} />
-          )}
-        </aside>
+      <div className="container flex-grow-1 pt-3 pb-4">
+        <div className="public-layout__grid">
+          <div className="public-layout__search">
+            <PublicSearchForm />
+          </div>
 
-        <main className="public-layout__content flex-grow-1 d-grid gap-4 align-content-start">
-          <Outlet context={{ setBreadcrumbTail } satisfies PublicLayoutOutletContext} />
-        </main>
+          {pageTitle ? <h1 className="public-layout__title mb-0">{pageTitle}</h1> : null}
+
+          <aside className="public-layout__sidebar">
+            {getVerticalMenuType() === 'accordion' ? (
+              <PublicSidebarAccordionMenu articles={menus.articles} />
+            ) : (
+              <PublicSidebarMenu items={menus.vertical} />
+            )}
+          </aside>
+
+          <main className="public-layout__content d-grid gap-4 align-content-start">
+            <Outlet context={{ setBreadcrumbTail, setPageTitle } satisfies PublicLayoutOutletContext} />
+          </main>
+        </div>
       </div>
 
       <PublicFooter items={menus.footer} />
