@@ -1,3 +1,41 @@
+2026-07-07 11:49 EEST
+## Removed The `pages` URL Prefix From Public Content Links
+
+- Removed `pages`/`getPagesUrlSegment()` from `settings.json`/`settings.ts` — `section`/`page` content links are now root-relative (`/rootsection/section-1-1` instead of `/pages/rootsection/section-1-1`).
+- `PublicRouter.tsx`'s content route is now a plain catch-all (`path="*"`) instead of `` `/${getPagesUrlSegment()}/*` ``.
+- `buildArticleHref`/`buildBreadcrumbItems` in `publicMenuHelpers.ts` build paths straight from the root instead of prefixing the configured segment.
+- Updated `tests/public-menu-helpers.test.ts`: dropped the now-removed "configured pages prefix" test and all `/pages/...` expectations across `buildArticleHref`/`extractSlugFromPath`/`buildBreadcrumbItems` tests.
+- Verified live: direct navigation to a nested content URL without the prefix renders correctly, and every generated link on the home page (menu, breadcrumbs, preview/content cards) is prefix-free.
+
+2026-07-07 11:20 EEST
+## Home Page `showContentOnHome` Block, And Preview Text Above Section Children
+
+- Added `showContentOnHome` to `PublicArticleRecord`; added `buildHomeContentItems` to `publicMenuHelpers.ts` (a thin wrapper around the existing preview-list logic, now generalized into `buildHomeFlaggedItems(articles, flag, pageLimit, sectionChildrenLimit)` shared by both `buildHomePreviewItems` and `buildHomeContentItems`).
+- `StandardPreviewCard.tsx` gained an optional `text` prop (defaults to `article.preview`) so the same card can render `content` instead.
+- `HomePage.tsx`: the `showPreviewOnHome` block above the `H1` now also shows a `section` article's own `preview` text above its children grid (previously only title + children). Replaced the "defined in a follow-up task" placeholder below the `H1` with a real `showContentOnHome` block, independent of the preview block and using the same caps/card styling: non-`section` articles render as a `StandardPreviewCard` showing `content`; `section` articles render title → children grid → a `content` block underneath.
+- Added `buildHomeContentItems` unit tests to `tests/public-menu-helpers.test.ts`.
+- Verified live against real data (a section flagged for both preview and content, and a page flagged for content only): preview block shows the section's preview text above its children, and the new content block below the `H1` shows the page's full `content` text and the section's title → children → content in the requested order.
+
+2026-07-07 10:40 EEST
+## Fixed Embedded `parent` Object Not Resolving In The Article Editor Form
+
+- Root-caused a live report of `Root articles must use type \`section\`.` incorrectly blocking save on an existing `page` article that clearly had a parent section: `createArticleFormState`'s `parseParentIdFromIri` only accepted a string IRI, but the backend now returns `article.parent` as an embedded object (`{ "@id": ..., "type": "section", ... }`) on read — silently resolving to an empty `parent` and tripping the root-level validation rule. A pre-existing test had locked in this behavior (`assert.equal(form.parent, '')` for an embedded parent object), which is why it went unnoticed.
+- Added `resolveParentId()` in `articleFormTypes.ts`, handling both a string IRI and an embedded object (`parent.id` first, falling back to parsing `parent['@id']`); `createArticleFormState` now uses it.
+- Updated the test that had encoded the bug, and added a second test covering the `parent.id`-over-`@id` precedence.
+- Verified live (headless browser, auth check bypassed via network interception, same article that triggered the report): the hidden `parent` field now correctly resolves to the real parent id, and submitting the form no longer raises the root-level validation error.
+
+2026-07-07 10:05 EEST
+## New Article Editor Default Status Set To "New"
+
+- Changed `emptyArticleFormState.status` in `articleFormTypes.ts` from `'2'` (Active) to `'1'` (New) — the `Status` dropdown now defaults to `New` when creating an article, instead of `Active`. Editing an existing article is unaffected (`createArticleFormState` still reads the real `article.status`).
+- Fixed two tests (`tests/article-api-helpers.test.ts`, `tests/public-articles-api.test.ts`) that hardcoded `itemsPerPage=10` in their expected URLs — they now read `getArticlesItemsPerPage()` from `settings.json` instead, so they stay correct after the setting's value was changed for manual testing.
+
+2026-07-07 10:00 EEST
+## Section Preview And Content Combined Into One Block On Content Pages
+
+- `ContentPage.tsx`: for `type=section` articles, `preview` and `content` now render together inside one `.public-card` block (preview text on top, content below), matching the layout already used for non-`section` types instead of `preview` sitting outside any card above a separately-boxed `content`.
+- Verified live against `rootSection` (real `preview`/`content` values): both fields now appear inside the same white card, image/gallery and children-list behavior unchanged.
+
 2026-07-07 09:56 EEST
 ## Configurable `itemsPerPage`, Gallery Cursor Pagination Toggle, And Load-More Button Rule
 

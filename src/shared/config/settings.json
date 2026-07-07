@@ -4,7 +4,6 @@
   "homeMetaTitle": "CMS Site — Welcome",
   "homeMetaDescription": "Public frontend shell for the CMS website.",
   "logoUrl": "",
-  "pages": "pages",
   "isPageShortUrl": false,
   "isSectionShortUrl": false,
   "verticalMenuType": "accordion",

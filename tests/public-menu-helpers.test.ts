@@ -113,7 +113,7 @@ test('buildMenuTree resolves parent from an embedded parent object', () => {
   assert.equal(tree[0].children[0]?.id, 'child')
 })
 
-test('buildArticleHref builds a nested path under the shared pages prefix for sections', () => {
+test('buildArticleHref builds a nested root-relative path for sections', () => {
   const href = buildArticleHref(
     buildArticle('leaf', {
       type: 'section',
@@ -124,10 +124,10 @@ test('buildArticleHref builds a nested path under the shared pages prefix for se
     }),
   )
 
-  assert.equal(href, '/pages/section-1/section-1-1')
+  assert.equal(href, '/section-1/section-1-1')
 })
 
-test('buildArticleHref builds a nested .html path under the shared pages prefix for pages', () => {
+test('buildArticleHref builds a nested root-relative .html path for pages', () => {
   const href = buildArticleHref(
     buildArticle('leaf', {
       type: 'page',
@@ -139,7 +139,7 @@ test('buildArticleHref builds a nested .html path under the shared pages prefix 
     }),
   )
 
-  assert.equal(href, '/pages/section-1/section-1-1/page-slug.html')
+  assert.equal(href, '/section-1/section-1-1/page-slug.html')
 })
 
 test('buildArticleHref for a root-level section has no ancestor segments', () => {
@@ -147,7 +147,7 @@ test('buildArticleHref for a root-level section has no ancestor segments', () =>
     buildArticle('root', { type: 'section', slug: 'section-1', parentChain: [] }),
   )
 
-  assert.equal(href, '/pages/section-1')
+  assert.equal(href, '/section-1')
 })
 
 test('buildArticleHref uses the raw url for external_url articles regardless of parentChain', () => {
@@ -199,7 +199,7 @@ test('buildArticleHref drops ancestor segments in short style for pages', () => 
       }),
     )
 
-    assert.equal(href, '/pages/page-slug.html')
+    assert.equal(href, '/page-slug.html')
   } finally {
     settingsData.isPageShortUrl = original.isPageShortUrl
   }
@@ -218,40 +218,25 @@ test('buildArticleHref drops ancestor segments in short style for sections', () 
       }),
     )
 
-    assert.equal(href, '/pages/section-1-1')
+    assert.equal(href, '/section-1-1')
   } finally {
     settingsData.isSectionShortUrl = original.isSectionShortUrl
   }
 })
 
-test('buildArticleHref uses the configured pages prefix', () => {
-  const original = settingsData.pages
-  settingsData.pages = 'content'
-
-  try {
-    const href = buildArticleHref(
-      buildArticle('root', { type: 'section', slug: 'section-1', parentChain: [] }),
-    )
-
-    assert.equal(href, '/content/section-1')
-  } finally {
-    settingsData.pages = original
-  }
-})
-
 test('extractSlugFromPath returns the last segment and strips .html', () => {
   assert.equal(
-    extractSlugFromPath('/pages/section-1/section-1-1/leaf-page.html'),
+    extractSlugFromPath('/section-1/section-1-1/leaf-page.html'),
     'leaf-page',
   )
 })
 
 test('extractSlugFromPath works for a short, single-level section path', () => {
-  assert.equal(extractSlugFromPath('/pages/section-1'), 'section-1')
+  assert.equal(extractSlugFromPath('/section-1'), 'section-1')
 })
 
 test('extractSlugFromPath ignores a trailing slash', () => {
-  assert.equal(extractSlugFromPath('/pages/section-1/'), 'section-1')
+  assert.equal(extractSlugFromPath('/section-1/'), 'section-1')
 })
 
 test('extractSlugFromPath returns an empty string for the root path', () => {
@@ -267,7 +252,7 @@ test('buildBreadcrumbItems has just home + active for a root-level article', () 
     items.map((item) => [item.id, item.title, item.href]),
     [
       ['home', settingsData.homeTitle, '/'],
-      ['root', 'Article root', '/pages/section-1'],
+      ['root', 'Article root', '/section-1'],
     ],
   )
 })
@@ -288,9 +273,9 @@ test('buildBreadcrumbItems builds one crumb per ancestor, nested style', () => {
     items.map((item) => [item.id, item.title, item.href]),
     [
       ['home', settingsData.homeTitle, '/'],
-      ['root', 'Section 1', '/pages/section-1'],
-      ['mid', 'Section 1.1', '/pages/section-1/section-1-1'],
-      ['leaf', 'Article leaf', '/pages/section-1/section-1-1/leaf-page.html'],
+      ['root', 'Section 1', '/section-1'],
+      ['mid', 'Section 1.1', '/section-1/section-1-1'],
+      ['leaf', 'Article leaf', '/section-1/section-1-1/leaf-page.html'],
     ],
   )
 })
@@ -313,7 +298,7 @@ test('buildBreadcrumbItems links each ancestor to its own slug only in short sec
 
     assert.deepEqual(
       items.slice(1, 3).map((item) => item.href),
-      ['/pages/section-1', '/pages/section-1-1'],
+      ['/section-1', '/section-1-1'],
     )
   } finally {
     settingsData.isSectionShortUrl = original

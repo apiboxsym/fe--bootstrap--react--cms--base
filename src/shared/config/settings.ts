@@ -14,7 +14,6 @@ export type Settings = {
   homeMetaTitle: string
   homeMetaDescription: string
   logoUrl: string
-  pages: string
   isPageShortUrl: boolean
   isSectionShortUrl: boolean
   verticalMenuType: VerticalMenuType
@@ -48,10 +47,6 @@ export function getHomeMetaDescription(): string {
 
 export function getLogoUrl(): string {
   return settings.logoUrl
-}
-
-export function getPagesUrlSegment(): string {
-  return settings.pages
 }
 
 export function getIsPageShortUrl(): boolean {

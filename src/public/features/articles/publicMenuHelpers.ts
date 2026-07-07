@@ -2,7 +2,6 @@ import {
   getHomeTitle,
   getIsPageShortUrl,
   getIsSectionShortUrl,
-  getPagesUrlSegment,
 } from '../../../shared/config/settings.ts'
 import type { BreadcrumbItem } from '../../components/Breadcrumbs'
 import type { PublicArticleRecord } from './publicArticlesApi'
@@ -44,13 +43,12 @@ export function resolveParentId(parent: PublicArticleRecord['parent']): string |
 }
 
 /**
- * Builds the public URL for an article under one shared, configurable
- * prefix (`settings.pages`) for both `section` and `page` articles —
- * distinguished only by the trailing `.html` on pages. Each type has its own
- * short-vs-nested toggle (`isPageShortUrl`/`isSectionShortUrl`): nested
- * includes the full `parentChain` ancestor slugs, short drops them and uses
- * only the article's own slug. `external_url` articles use their raw `url`
- * instead.
+ * Builds the public URL for an article at the site root — `section` and
+ * `page` articles share the same unprefixed path shape, distinguished only
+ * by the trailing `.html` on pages. Each type has its own short-vs-nested
+ * toggle (`isPageShortUrl`/`isSectionShortUrl`): nested includes the full
+ * `parentChain` ancestor slugs, short drops them and uses only the article's
+ * own slug. `external_url` articles use their raw `url` instead.
  */
 export function buildArticleHref(article: PublicArticleRecord): string {
   if (article.type === 'external_url' && article.url) {
@@ -74,7 +72,7 @@ export function buildArticleHref(article: PublicArticleRecord): string {
 
   const suffix = isPage ? '.html' : ''
 
-  return `/${getPagesUrlSegment()}/${segments.join('/')}${suffix}`
+  return `/${segments.join('/')}${suffix}`
 }
 
 function toMenuNode(article: PublicArticleRecord): MenuNode {
@@ -122,7 +120,6 @@ export function extractSlugFromPath(pathname: string): string {
 export function buildBreadcrumbItems(article: PublicArticleRecord): BreadcrumbItem[] {
   const items: BreadcrumbItem[] = [{ id: 'home', title: getHomeTitle(), href: '/' }]
 
-  const prefix = getPagesUrlSegment()
   const shortSection = getIsSectionShortUrl()
   const cumulativeSlugs: string[] = []
 
@@ -133,7 +130,7 @@ export function buildBreadcrumbItems(article: PublicArticleRecord): BreadcrumbIt
     items.push({
       id: ancestor.id,
       title: ancestor.title,
-      href: `/${prefix}/${segments.join('/')}`,
+      href: `/${segments.join('/')}`,
     })
   }
 
