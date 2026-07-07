@@ -6,7 +6,7 @@
   "logoUrl": "",
   "isPageShortUrl": false,
   "isSectionShortUrl": false,
-  "verticalMenuType": "accordion",
+  "verticalMenuType": "all",
   "showPageLoadingModal": true,
   "showPagePreview": true,
   "articlesItemsPerPage": 3,
