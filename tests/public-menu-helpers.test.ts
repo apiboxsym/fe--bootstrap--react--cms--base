@@ -440,12 +440,12 @@ test('buildHomePreviewItems does not cap section items at the top level', () => 
   )
 })
 
-test('buildHomePreviewItems fills a section with its own direct children, capped and sorted, regardless of their showPreviewOnHome flag', () => {
+test('buildHomePreviewItems fills a section with its own direct children that are also flagged, capped and sorted', () => {
   const articles = [
     buildArticle('section', { type: 'section', showPreviewOnHome: true }),
-    buildArticle('child-c', { parent: '/api/articles/section', position: 3, showPreviewOnHome: false }),
-    buildArticle('child-a', { parent: '/api/articles/section', position: 1, showPreviewOnHome: false }),
-    buildArticle('child-b', { parent: '/api/articles/section', position: 2, showPreviewOnHome: false }),
+    buildArticle('child-c', { parent: '/api/articles/section', position: 3, showPreviewOnHome: true }),
+    buildArticle('child-a', { parent: '/api/articles/section', position: 1, showPreviewOnHome: true }),
+    buildArticle('child-b', { parent: '/api/articles/section', position: 2, showPreviewOnHome: true }),
     buildArticle('grandchild', { parent: '/api/articles/child-a', position: 1 }),
   ]
 
@@ -456,6 +456,23 @@ test('buildHomePreviewItems fills a section with its own direct children, capped
   assert.deepEqual(
     items[0].kind === 'section' ? items[0].children.map((child) => child.id) : [],
     ['child-a', 'child-b'],
+  )
+})
+
+test('buildHomePreviewItems excludes a section child that does not carry the flag itself', () => {
+  const articles = [
+    buildArticle('section', { type: 'section', showPreviewOnHome: true }),
+    buildArticle('child-flagged', { parent: '/api/articles/section', position: 1, showPreviewOnHome: true }),
+    buildArticle('child-unflagged', { parent: '/api/articles/section', position: 2, showPreviewOnHome: false }),
+  ]
+
+  const items = buildHomePreviewItems(articles, 5, 5)
+
+  assert.equal(items.length, 1)
+  assert.equal(items[0].kind, 'section')
+  assert.deepEqual(
+    items[0].kind === 'section' ? items[0].children.map((child) => child.id) : [],
+    ['child-flagged'],
   )
 })
 
@@ -473,11 +490,12 @@ test('buildHomeContentItems only includes showContentOnHome articles, independen
   )
 })
 
-test('buildHomeContentItems fills a section with its own direct children, same shape as buildHomePreviewItems', () => {
+test('buildHomeContentItems fills a section with its own direct children that are also flagged, same shape as buildHomePreviewItems', () => {
   const articles = [
     buildArticle('section', { type: 'section', showContentOnHome: true }),
-    buildArticle('child-b', { parent: '/api/articles/section', position: 2, showContentOnHome: false }),
-    buildArticle('child-a', { parent: '/api/articles/section', position: 1, showContentOnHome: false }),
+    buildArticle('child-b', { parent: '/api/articles/section', position: 2, showContentOnHome: true }),
+    buildArticle('child-a', { parent: '/api/articles/section', position: 1, showContentOnHome: true }),
+    buildArticle('child-unflagged', { parent: '/api/articles/section', position: 3, showContentOnHome: false }),
   ]
 
   const items = buildHomeContentItems(articles, 5, 5)

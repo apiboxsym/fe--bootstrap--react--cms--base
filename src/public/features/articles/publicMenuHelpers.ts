@@ -202,9 +202,13 @@ type HomeFlag = 'showPreviewOnHome' | 'showContentOnHome'
  * Shared implementation behind `buildHomePreviewItems`/`buildHomeContentItems`.
  * Non-`section` articles (`page`, `external_url`) are capped at `pageLimit`
  * stacked items. `section` articles are never capped at the top level — each
- * renders its title plus its own direct (first-level) children, capped at
- * `sectionChildrenLimit`, regardless of the children's own flag value (the
- * section itself opted in on their behalf).
+ * renders its title plus its own direct (first-level) children that also
+ * carry the same flag, capped at `sectionChildrenLimit`. A child only ever
+ * appears in the block matching its own flag — a section being flagged does
+ * not pull in children that aren't flagged themselves. A flagged non-section
+ * article whose parent section is also flagged is skipped at the top level
+ * (it already renders inside that section's children grid) to avoid showing
+ * the same article twice.
  */
 function buildHomeFlaggedItems(
   articles: PublicArticleRecord[],
@@ -216,6 +220,11 @@ function buildHomeFlaggedItems(
     (a.position ?? 0) - (b.position ?? 0)
 
   const flagged = articles.filter((article) => article[flag]).sort(byPosition)
+  const flaggedSectionIds = new Set(
+    flagged
+      .filter((article) => article.type === 'section')
+      .map((article) => resolveArticleId(article)),
+  )
 
   const items: HomePreviewItem[] = []
   let pageCount = 0
@@ -224,11 +233,16 @@ function buildHomeFlaggedItems(
     if (article.type === 'section') {
       const sectionId = resolveArticleId(article)
       const children = articles
-        .filter((candidate) => resolveParentId(candidate.parent) === sectionId)
+        .filter((candidate) => resolveParentId(candidate.parent) === sectionId && candidate[flag])
         .sort(byPosition)
         .slice(0, sectionChildrenLimit)
 
       items.push({ kind: 'section', article, children })
+      continue
+    }
+
+    const parentId = resolveParentId(article.parent)
+    if (parentId && flaggedSectionIds.has(parentId)) {
       continue
     }
 
