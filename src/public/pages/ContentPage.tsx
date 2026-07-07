@@ -1,11 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useLocation } from 'react-router-dom'
+import Lightbox from 'yet-another-react-lightbox'
+import 'yet-another-react-lightbox/styles.css'
 import {
   createPublicArticlesApi,
   type PublicArticleRecord,
 } from '../features/articles/publicArticlesApi'
 import {
+  buildGallerySlides,
   createPublicArticleImagesApi,
+  pickMainImagePath,
   pickPreviewImagePath,
   type PublicArticleImageRecord,
 } from '../features/articles/publicArticleImagesApi'
@@ -18,7 +22,7 @@ import { Breadcrumbs } from '../components/Breadcrumbs'
 import { LoadingModal } from '../components/LoadingModal'
 import { StandardPreviewCard } from '../components/StandardPreviewCard'
 import { setMetaDescription } from '../utils/pageMeta'
-import { getShowPageLoadingModal } from '../../shared/config/settings'
+import { getShowPageLoadingModal, getShowPagePreview } from '../../shared/config/settings'
 
 type ContentState =
   | { status: 'loading' }
@@ -39,6 +43,7 @@ export function ContentPage() {
   const articleImagesApi = useMemo(() => createPublicArticleImagesApi(), [])
   const [state, setState] = useState<ContentState>({ status: 'loading' })
   const [sectionChildren, setSectionChildren] = useState<SectionChildrenState | null>(null)
+  const [galleryOpen, setGalleryOpen] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -162,6 +167,9 @@ export function ContentPage() {
     )
   }
 
+  const images = useMemo(() => (state.status === 'ready' ? state.images : []), [state])
+  const gallerySlides = useMemo(() => buildGallerySlides(images), [images])
+
   if (state.status === 'loading') {
     return <LoadingModal open={getShowPageLoadingModal()} />
   }
@@ -175,23 +183,68 @@ export function ContentPage() {
     )
   }
 
-  const { article, images } = state
+  const { article } = state
   const isSection = article.type === 'section'
+  const showPreview = !isSection && getShowPagePreview() && Boolean(article.preview)
+
+  const mainImagePath = pickMainImagePath(images)
+  const galleryIndex = mainImagePath
+    ? Math.max(gallerySlides.findIndex((slide) => slide.src === mainImagePath), 0)
+    : 0
 
   return (
     <>
       <Breadcrumbs items={buildBreadcrumbItems(article)} />
       <h1 className="mb-0">{article.title}</h1>
 
+      <div className="row g-4">
+        {mainImagePath ? (
+          <div className="col-12 col-md-5 col-lg-4">
+            <button
+              type="button"
+              className="public-content__image-trigger"
+              onClick={() => setGalleryOpen(true)}
+            >
+              <img src={mainImagePath} alt={article.title} className="public-content__image rounded" />
+            </button>
+          </div>
+        ) : null}
+
+        <div className={mainImagePath ? 'col-12 col-md-7 col-lg-8' : 'col-12'}>
+          {isSection ? (
+            article.preview || article.content ? (
+              <div className="public-card p-4 p-lg-5">
+                {article.preview ? (
+                  <div
+                    className="public-preview__text mb-3"
+                    dangerouslySetInnerHTML={{ __html: article.preview }}
+                  />
+                ) : null}
+
+                {article.content ? (
+                  <div dangerouslySetInnerHTML={{ __html: article.content }} />
+                ) : null}
+              </div>
+            ) : null
+          ) : showPreview || article.content ? (
+            <div className="public-card p-4 p-lg-5">
+              {showPreview ? (
+                <div
+                  className="public-preview__text mb-3"
+                  dangerouslySetInnerHTML={{ __html: article.preview as string }}
+                />
+              ) : null}
+
+              {article.content ? (
+                <div dangerouslySetInnerHTML={{ __html: article.content }} />
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+      </div>
+
       {isSection ? (
         <>
-          {article.preview ? (
-            <div
-              className="public-preview__text"
-              dangerouslySetInnerHTML={{ __html: article.preview }}
-            />
-          ) : null}
-
           {sectionChildren && sectionChildren.children.length > 0 ? (
             <div className="d-grid gap-3">
               {sectionChildren.children.map((child) => (
@@ -219,30 +272,12 @@ export function ContentPage() {
         </>
       ) : null}
 
-      {article.content ? (
-        <div className="public-card p-4 p-lg-5" dangerouslySetInnerHTML={{ __html: article.content }} />
-      ) : null}
-
-      {images.length > 0 ? (
-        <div className="row g-3">
-          {images.map((image) => {
-            const variant = Object.values(image.images ?? {})[0]
-            if (!variant?.path) {
-              return null
-            }
-
-            return (
-              <div className="col-6 col-md-4 col-lg-3" key={image.id ?? image['@id']}>
-                <img
-                  src={variant.path}
-                  alt={image.description ?? ''}
-                  className="img-fluid rounded"
-                />
-              </div>
-            )
-          })}
-        </div>
-      ) : null}
+      <Lightbox
+        open={galleryOpen}
+        close={() => setGalleryOpen(false)}
+        index={galleryIndex}
+        slides={gallerySlides}
+      />
     </>
   )
 }

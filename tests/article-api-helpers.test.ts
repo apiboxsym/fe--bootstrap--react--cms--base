@@ -27,7 +27,7 @@ test('buildArticleCollectionPath uses cursor contract by default', () => {
 
   assert.equal(
     path,
-    '/articles?type=page&parentId=01977a30-0000-7000-8000-000000000008&isRoot=true&publicationStatus=2&order%5Bid%5D=desc',
+    '/articles?type=page&parentId=01977a30-0000-7000-8000-000000000008&isRoot=true&publicationStatus=2&order%5Bid%5D=desc&itemsPerPage=10',
   )
 })
 
@@ -43,7 +43,7 @@ test('buildArticleCollectionPath supports separate position mode', () => {
 
   assert.equal(
     path,
-    '/articles?parentId=01977a30-0000-7000-8000-000000000008&isRoot=false&status=2&order%5Bposition%5D=asc',
+    '/articles?parentId=01977a30-0000-7000-8000-000000000008&isRoot=false&status=2&order%5Bposition%5D=asc&itemsPerPage=10',
   )
 })
 

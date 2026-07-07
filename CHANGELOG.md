@@ -1,3 +1,23 @@
+2026-07-07 09:56 EEST
+## Configurable `itemsPerPage`, Gallery Cursor Pagination Toggle, And Load-More Button Rule
+
+- Added `articlesItemsPerPage` (default `10`), `articleImagesItemsPerPage` (default `10`), and `useArticleImagesCursorPagination` (default `false`) to `settings.json`/`settings.ts`.
+- `GET /api/articles` requests now always send an explicit `itemsPerPage`: admin `articlesApiHelpers.buildArticleCollectionPath` and public `publicArticlesApi` (`getPublishedArticles`, `buildArticleChildrenPath`).
+- `GET /api/article_images` requests branch on `useArticleImagesCursorPagination` in both `articleImagesApi.ts` (admin) and `publicArticleImagesApi.ts` (public): `false` (default) keeps the existing single-request `order[position]=asc` shape, now with `itemsPerPage` attached; `true` switches to an internal `order[id]=desc` + `id[lt]` cursor loop that fetches the full image set across pages (gallery order becomes `id`-desc while enabled, a known trade-off since the two orderings can't combine per the backend contract).
+- Admin `ArticlesPage`'s cursor "Load next slice" button and public `ContentPage`'s section-children "Load more" button now only render when the last fetched page returned at least `itemsPerPage` records — a page returning fewer, even with a `view.next` link present, is now treated as the end of the list and the button is omitted entirely (previously always rendered, disabled with a "No more results" label).
+- Updated `tests/article-api-helpers.test.ts` and `tests/public-articles-api.test.ts` for the new `itemsPerPage` query param.
+- Spec: `tasks/pagination-itemsperpage-and-gallery-cursor-spec.md`; tracked as `TODO.md` item 24.
+- Investigated a report of a missing "Load next slice" button with `articlesItemsPerPage=3`: reproduced the exact scenario (same data, real backend, headless browser with the admin auth check bypassed via network interception) and confirmed the button renders correctly — the original screenshot had simply been cropped above the grid's footer row.
+
+2026-07-07 08:10 EEST
+## Content Page Hero Image, Gallery Lightbox, And Unified Preview+Content Block
+
+- Added `pickMainImage`/`pickMainImagePath`/`buildGallerySlides` to `publicArticleImagesApi.ts`: the detail-page hero image is only shown when an image is explicitly flagged `isMain` (no fallback to the first image, unlike `pickPreviewImagePath`), using its largest available variant; gallery slides are built from all of the article's images.
+- `ContentPage.tsx` reworked into a two-column layout: left column shows the main image (clickable, opens a `yet-another-react-lightbox` gallery of all article images starting at the main one); right column shows preview/content. Removed the previous full thumbnail grid at the bottom of the page.
+- Added `showPagePreview` (boolean, default `true`) to `settings.json`/`settings.ts`; when enabled, non-`section` article types now render `preview` and `content` combined in one `.public-card` block instead of `content` alone. `section` type preview/children/content layout is unchanged.
+- Added `.public-content__image-trigger`/`.public-content__image` styles to `public.css`.
+- Verified live via headless Chromium: layout renders image left/content right, clicking the image opens the lightbox with working prev/next navigation across multiple images, and articles without a flagged main image correctly fall back to a full-width content block with no image/gallery trigger.
+
 2026-07-07 00:18 EEST
 ## Section Content Page Layout
 

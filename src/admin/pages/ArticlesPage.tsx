@@ -9,6 +9,7 @@ import {
   sanitizeArticleCursorPath,
   type ArticleListingMode,
 } from '../features/articles/articlesApiHelpers'
+import { getArticlesItemsPerPage } from '../../shared/config/settings'
 import {
   readStoredArticlesGridContext,
   writeStoredArticlesGridContext,
@@ -227,7 +228,7 @@ export function ArticlesPage() {
       setArticles(collection.member)
       setTotalItems(collection.totalItems)
       setNextPagePath(
-        listingMode === 'cursor'
+        listingMode === 'cursor' && collection.member.length >= getArticlesItemsPerPage()
           ? sanitizeArticleCursorPath(collection.view?.next)
           : undefined,
       )
@@ -319,7 +320,11 @@ export function ArticlesPage() {
       const response = await articlesApi.getCollection(token, undefined, nextPagePath)
       setArticles((current) => [...current, ...response.member])
       setTotalItems(response.totalItems)
-      setNextPagePath(sanitizeArticleCursorPath(response.view?.next))
+      setNextPagePath(
+        response.member.length >= getArticlesItemsPerPage()
+          ? sanitizeArticleCursorPath(response.view?.next)
+          : undefined,
+      )
     } catch (loadError) {
       const message = handleApiError(loadError, 'Failed to load articles.')
       if (message) {
@@ -794,22 +799,20 @@ export function ArticlesPage() {
               : 'No loaded articles yet'}
           </div>
 
-          <button
-            className="btn btn-dark"
-            type="button"
-            onClick={handleLoadMore}
-            disabled={
-              listingMode !== 'cursor' || !nextPagePath || loading || loadingMore
-            }
-          >
-            {listingMode !== 'cursor'
-              ? 'Cursor navigation disabled'
-              : loadingMore
-                ? 'Loading more...'
-                : nextPagePath
-                  ? 'Load next slice'
-                  : 'No more results'}
-          </button>
+          {listingMode === 'cursor' && nextPagePath ? (
+            <button
+              className="btn btn-dark"
+              type="button"
+              onClick={handleLoadMore}
+              disabled={loading || loadingMore}
+            >
+              {loadingMore ? 'Loading more...' : 'Load next slice'}
+            </button>
+          ) : listingMode !== 'cursor' ? (
+            <button className="btn btn-dark" type="button" disabled>
+              Cursor navigation disabled
+            </button>
+          ) : null}
         </div>
       </section>
       </div>

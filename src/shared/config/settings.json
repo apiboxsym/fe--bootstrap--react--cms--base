@@ -9,6 +9,10 @@
   "isSectionShortUrl": false,
   "verticalMenuType": "accordion",
   "showPageLoadingModal": true,
+  "showPagePreview": true,
+  "articlesItemsPerPage": 3,
+  "articleImagesItemsPerPage": 10,
+  "useArticleImagesCursorPagination": false,
   "homePreviewPageLimit": 5,
   "homePreviewSectionChildrenLimit": 6,
   "imagePresets": {

@@ -1,4 +1,5 @@
 import type { ImageVariant, MediaItem } from '../../components/media/mediaTypes'
+import { getArticleImagesItemsPerPage } from '../../../shared/config/settings.ts'
 
 function parseArticleImageIdFromIri(articleImageIri?: unknown): string | null {
   if (typeof articleImageIri !== 'string' || !articleImageIri) {
@@ -39,6 +40,16 @@ export function buildArticleImageCollectionPath(articleId: string): string {
   const params = new URLSearchParams()
   params.set('article.id', articleId)
   params.set('order[position]', 'asc')
+  params.set('itemsPerPage', String(getArticleImagesItemsPerPage()))
+
+  return `/article_images?${params.toString()}`
+}
+
+export function buildArticleImageCursorCollectionPath(articleId: string): string {
+  const params = new URLSearchParams()
+  params.set('article.id', articleId)
+  params.set('order[id]', 'desc')
+  params.set('itemsPerPage', String(getArticleImagesItemsPerPage()))
 
   return `/article_images?${params.toString()}`
 }

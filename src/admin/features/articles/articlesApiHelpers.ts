@@ -1,3 +1,5 @@
+import { getArticlesItemsPerPage } from '../../../shared/config/settings.ts'
+
 export type ArticleFilters = {
   title?: string
   type?: string
@@ -63,6 +65,7 @@ export function buildArticleCollectionPath(
     mode === 'position' ? 'order[position]' : 'order[id]',
     mode === 'position' ? 'asc' : 'desc',
   )
+  params.set('itemsPerPage', String(getArticlesItemsPerPage()))
 
   const query = params.toString()
 

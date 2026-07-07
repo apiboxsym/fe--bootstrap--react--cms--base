@@ -19,6 +19,10 @@ export type Settings = {
   isSectionShortUrl: boolean
   verticalMenuType: VerticalMenuType
   showPageLoadingModal: boolean
+  showPagePreview: boolean
+  articlesItemsPerPage: number
+  articleImagesItemsPerPage: number
+  useArticleImagesCursorPagination: boolean
   homePreviewPageLimit: number
   homePreviewSectionChildrenLimit: number
   imagePresets: Record<string, ImagePresetSetting[]>
@@ -64,6 +68,22 @@ export function getVerticalMenuType(): VerticalMenuType {
 
 export function getShowPageLoadingModal(): boolean {
   return settings.showPageLoadingModal
+}
+
+export function getShowPagePreview(): boolean {
+  return settings.showPagePreview
+}
+
+export function getArticlesItemsPerPage(): number {
+  return settings.articlesItemsPerPage
+}
+
+export function getArticleImagesItemsPerPage(): number {
+  return settings.articleImagesItemsPerPage
+}
+
+export function getUseArticleImagesCursorPagination(): boolean {
+  return settings.useArticleImagesCursorPagination
 }
 
 export function getHomePreviewPageLimit(): number {

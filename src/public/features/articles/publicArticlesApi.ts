@@ -1,5 +1,6 @@
 import { createHttpClient } from '../../../shared/api/httpClient.ts'
 import { getAppEnv } from '../../../shared/config/env.ts'
+import { getArticlesItemsPerPage } from '../../../shared/config/settings.ts'
 
 export type PublicArticleParentChainItem = {
   id: string
@@ -54,7 +55,7 @@ function buildApiBaseUrl(): string {
 }
 
 export function buildArticleChildrenPath(parentId: string): string {
-  return `/articles?parentId=${encodeURIComponent(parentId)}&status=2&order[id]=desc`
+  return `/articles?parentId=${encodeURIComponent(parentId)}&status=2&order[id]=desc&itemsPerPage=${getArticlesItemsPerPage()}`
 }
 
 function isPublishedNow(article: PublicArticleRecord): boolean {
@@ -93,7 +94,8 @@ export function createPublicArticlesApi() {
       // by another field (e.g. `position`) can return overlapping pages,
       // since `id` and `position` don't correlate. Display order by
       // `position` is applied client-side in `buildMenuTree` instead.
-      let path: string | undefined = '/articles?status=2&order[id]=desc'
+      const itemsPerPage = getArticlesItemsPerPage()
+      let path: string | undefined = `/articles?status=2&order[id]=desc&itemsPerPage=${itemsPerPage}`
       let hops = 0
 
       while (path && hops < MAX_PAGE_HOPS) {
@@ -106,10 +108,11 @@ export function createPublicArticlesApi() {
         articles.push(...response.member)
         hops += 1
 
-        // An empty page means there is nothing further, regardless of what
-        // `view.next` says — the cursor pagination contract can return a
-        // trailing link that no longer resolves to real data past the end.
-        path = response.member.length > 0 ? response.view?.next : undefined
+        // Fewer records than requested means there is nothing further,
+        // regardless of what `view.next` says — the cursor pagination
+        // contract can return a trailing link that no longer resolves to
+        // real data past the end.
+        path = response.member.length >= itemsPerPage ? response.view?.next : undefined
       }
 
       return deduplicateById(articles).filter(isPublishedNow)
@@ -135,7 +138,8 @@ export function createPublicArticlesApi() {
 
       return {
         articles: response.member.filter(isPublishedNow),
-        nextPath: response.member.length > 0 ? response.view?.next : undefined,
+        nextPath:
+          response.member.length >= getArticlesItemsPerPage() ? response.view?.next : undefined,
       }
     },
 
