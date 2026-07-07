@@ -8,6 +8,7 @@ import {
   buildHomeContentItems,
   buildHomePreviewItems,
   buildMenuTree,
+  buildStaticMenuNodes,
   escapeHtml,
   extractSlugFromPath,
   findSearchMatchFields,
@@ -559,4 +560,25 @@ test('highlightSearchMatch only replaces within text nodes, not inside tags/attr
 
 test('highlightSearchMatch returns the input unchanged for a blank query', () => {
   assert.equal(highlightSearchMatch('some text', '  '), 'some text')
+})
+
+test('buildStaticMenuNodes converts the configured group for a position into external MenuNodes', () => {
+  const original = settingsData.staticMenuLinks
+  settingsData.staticMenuLinks = [
+    { position: 'top_menu', items: [{ title: 'Sitemap', url: '/sitemap.xml' }] },
+    { position: 'footer', items: [{ title: 'Email', url: 'my@email.com' }] },
+  ]
+
+  try {
+    const topMenuNodes = buildStaticMenuNodes('top_menu')
+    assert.equal(topMenuNodes.length, 1)
+    assert.equal(topMenuNodes[0].title, 'Sitemap')
+    assert.equal(topMenuNodes[0].href, '/sitemap.xml')
+    assert.equal(topMenuNodes[0].isExternal, true)
+    assert.deepEqual(topMenuNodes[0].children, [])
+
+    assert.deepEqual(buildStaticMenuNodes('vertical_menu'), [])
+  } finally {
+    settingsData.staticMenuLinks = original
+  }
 })

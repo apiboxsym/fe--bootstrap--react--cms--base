@@ -1,6 +1,7 @@
 import { Link, useLocation } from 'react-router-dom'
 import {
   buildAccordionMenuItems,
+  buildStaticMenuNodes,
   extractSlugFromPath,
 } from '../features/articles/publicMenuHelpers'
 import type { PublicArticleRecord } from '../features/articles/publicArticlesApi'
@@ -14,7 +15,7 @@ export function PublicSidebarAccordionMenu({
   const location = useLocation()
   const isHome = location.pathname === '/'
   const currentSlug = isHome ? null : extractSlugFromPath(location.pathname)
-  const items = buildAccordionMenuItems(articles, currentSlug)
+  const items = [...buildAccordionMenuItems(articles, currentSlug), ...buildStaticMenuNodes('vertical_menu')]
 
   return (
     <nav aria-label="Sections" className="public-card public-sidebar p-3">

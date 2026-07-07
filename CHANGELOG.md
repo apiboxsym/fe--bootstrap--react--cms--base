@@ -1,3 +1,31 @@
+2026-07-07 23:11 EEST
+## Config-Driven Static Menu Links
+
+- Added a `staticMenuLinks` setting (`settings.json`/`settings.ts`): an array of `{ position, items: [{ title, url }] }` groups, `position` being `'top_menu' | 'vertical_menu' | 'footer'` — matches the three existing CMS-driven menu positions (`showInHorizontalMenu`/`showInVerticalMenu`/`showInFooterMenu`) 1:1. New `getStaticMenuLinks(position)` getter.
+- Added `buildStaticMenuNodes(position)` to `publicMenuHelpers.ts`, converting a position's configured links into `MenuNode[]` (always `isExternal: true` — a plain `<a>`, never a React Router `<Link>`, since these are never SPA routes regardless of whether the URL is same-origin like `/sitemap.xml` or fully external).
+- `PublicLayout.tsx` appends the static nodes to the end of each CMS-built menu (`horizontal`/`vertical`/`footer`) after the existing `buildMenuTree` output. `PublicSidebarAccordionMenu.tsx` (the alternate vertical-menu mode, which bypasses `buildMenuTree` entirely) appends them separately after `buildAccordionMenuItems`, since it doesn't go through `PublicLayout`'s merged `vertical` array.
+- Seeded `settings.json` with the spec's own example: a `Sitemap` link under `top_menu`, an `Email` link under `footer` (both output verbatim, no `mailto:`/URL rewriting).
+- Added `buildStaticMenuNodes` unit test to `tests/public-menu-helpers.test.ts`.
+
+2026-07-07 22:40 EEST
+## Search Results: Inline Match Badge Instead Of Field-Name Labels
+
+- Root-caused a live report (screenshot) that the field-name badges (`Title`/`Preview`/`Content`) rendered above each search result card were "in the wrong place" — replaced them with an inline badge wrapping the actual matched word/phrase, right where it appears in the card's own text, instead of a separate label row.
+- Added `escapeHtml`/`highlightSearchMatch` to `publicMenuHelpers.ts`: `highlightSearchMatch` wraps every case-insensitive occurrence of the query in a `.badge` span, replacing only within text nodes (never inside HTML tags/attributes), so it's safe to run on the already-HTML `preview`/`content` field values as well as on `escapeHtml`-escaped plain text (`title`).
+- `StandardPreviewCard.tsx` gained an optional `titleHtml` prop (pre-escaped HTML, rendered via `dangerouslySetInnerHTML` inside the existing title link) so the matched word can be highlighted in the title too, not just the body text.
+- `SearchPage.tsx`: for each result, picks `preview` (the card's normal default) if the match is there; falls back to `content` if the match is only there (so the highlighted word is actually visible instead of hidden in an unshown field); highlights the title when the match is in `title`.
+- Added `escapeHtml`/`highlightSearchMatch` unit tests to `tests/public-menu-helpers.test.ts`.
+
+2026-07-07 22:00 EEST
+## Public Site Free-Text Search
+
+- Implemented search per `tasks/frontend-recommendations-article-search.md` (`GET /api/articles?search=...`, OR-matching `title`/`preview`/`content`, case-insensitive substring).
+- `PublicSearchForm.tsx`'s "Go" button now navigates to `/search?q=<query>` (empty query is a no-op) instead of doing nothing.
+- Added a `/search` route (`PublicRouter.tsx`, before the content catch-all) → new `SearchPage.tsx`: sets the shared title/breadcrumb slots like `ContentPage.tsx`, shows a result count, renders each result as a `StandardPreviewCard`, and paginates with the same "Load more" button + hide-when-short-page rule used everywhere else on the site.
+- Added `buildArticleSearchPath`/`searchArticles` to `publicArticlesApi.ts` (manual cursor pagination, `status=2`, mirrors `getArticleChildren`'s shape/rules) and `findSearchMatchFields` to `publicMenuHelpers.ts` (client-side re-derivation of which field(s) matched, since the backend doesn't report it).
+- Fixed a bug found while verifying live: the backend doesn't always include `totalItems` on this anonymous endpoint (a previously-known quirk) — the result count now falls back to the number of results actually loaded instead of showing "No results" when there clearly are some.
+- Added `buildArticleSearchPath` tests to `tests/public-articles-api.test.ts` and `findSearchMatchFields` tests to `tests/public-menu-helpers.test.ts`.
+
 2026-07-07 21:38 EEST
 ## Section Children Cards Now Full-Width On The Home Page
 

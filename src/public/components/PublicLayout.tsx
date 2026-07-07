@@ -4,7 +4,11 @@ import {
   createPublicArticlesApi,
   type PublicArticleRecord,
 } from '../features/articles/publicArticlesApi'
-import { buildMenuTree, type MenuNode } from '../features/articles/publicMenuHelpers'
+import {
+  buildMenuTree,
+  buildStaticMenuNodes,
+  type MenuNode,
+} from '../features/articles/publicMenuHelpers'
 import {
   getHomeTitle,
   getShowPageLoadingModal,
@@ -53,9 +57,15 @@ export function PublicLayout() {
 
         setMenus({
           articles,
-          horizontal: buildMenuTree(articles, 'showInHorizontalMenu'),
-          vertical: buildMenuTree(articles, 'showInVerticalMenu'),
-          footer: buildMenuTree(articles, 'showInFooterMenu'),
+          horizontal: [
+            ...buildMenuTree(articles, 'showInHorizontalMenu'),
+            ...buildStaticMenuNodes('top_menu'),
+          ],
+          vertical: [
+            ...buildMenuTree(articles, 'showInVerticalMenu'),
+            ...buildStaticMenuNodes('vertical_menu'),
+          ],
+          footer: [...buildMenuTree(articles, 'showInFooterMenu'), ...buildStaticMenuNodes('footer')],
         })
       })
       .catch(() => {

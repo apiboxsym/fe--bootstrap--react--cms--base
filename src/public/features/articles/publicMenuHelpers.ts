@@ -1,6 +1,8 @@
 import {
   getIsPageShortUrl,
   getIsSectionShortUrl,
+  getStaticMenuLinks,
+  type StaticMenuPosition,
 } from '../../../shared/config/settings.ts'
 import type { BreadcrumbItem } from '../../components/Breadcrumbs'
 import type { PublicArticleRecord } from './publicArticlesApi'
@@ -312,6 +314,23 @@ export function buildMenuTree(articles: PublicArticleRecord[], flag: MenuFlag): 
   }
 
   return sortByPosition(roots, positionById)
+}
+
+/**
+ * Builds `MenuNode`s for the config-driven static links (`settings.json`'s
+ * `staticMenuLinks`) at a given position — always `isExternal: true` (a
+ * plain `<a>`, never a React Router `<Link>`) since these are never SPA
+ * routes, whether the URL is same-origin (`/sitemap.xml`) or fully external.
+ * Callers append these after the CMS-driven `MenuNode[]` for that position.
+ */
+export function buildStaticMenuNodes(position: StaticMenuPosition): MenuNode[] {
+  return getStaticMenuLinks(position).map((link, index) => ({
+    id: `static-${position}-${index}`,
+    title: link.title,
+    href: link.url,
+    isExternal: true,
+    children: [],
+  }))
 }
 
 export type SearchMatchField = 'title' | 'preview' | 'content'

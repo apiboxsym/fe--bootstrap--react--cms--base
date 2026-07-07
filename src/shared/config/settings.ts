@@ -8,6 +8,18 @@ export type ImagePresetSetting = {
 
 export type VerticalMenuType = 'all' | 'accordion'
 
+export type StaticMenuPosition = 'top_menu' | 'vertical_menu' | 'footer'
+
+export type StaticMenuLink = {
+  title: string
+  url: string
+}
+
+export type StaticMenuGroup = {
+  position: StaticMenuPosition
+  items: StaticMenuLink[]
+}
+
 export type Settings = {
   siteName: string
   homeTitle: string
@@ -25,6 +37,7 @@ export type Settings = {
   homePreviewPageLimit: number
   homePreviewSectionChildrenLimit: number
   imagePresets: Record<string, ImagePresetSetting[]>
+  staticMenuLinks: StaticMenuGroup[]
 }
 
 const settings = settingsData as Settings
@@ -91,4 +104,8 @@ export function getHomePreviewSectionChildrenLimit(): number {
 
 export function getImagePresets(resource: string): ImagePresetSetting[] {
   return settings.imagePresets[resource] ?? []
+}
+
+export function getStaticMenuLinks(position: StaticMenuPosition): StaticMenuLink[] {
+  return settings.staticMenuLinks.find((group) => group.position === position)?.items ?? []
 }
