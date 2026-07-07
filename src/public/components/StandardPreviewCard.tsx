@@ -35,6 +35,7 @@ export function StandardPreviewCard({
   imagePath,
   text,
   showMoreLink = true,
+  titleHtml,
 }: {
   article: PublicArticleRecord
   imagePath?: string
@@ -42,6 +43,8 @@ export function StandardPreviewCard({
   text?: string | null
   /** Hide the "more ..." link — e.g. when `text` already shows the full `content` field. */
   showMoreLink?: boolean
+  /** Overrides the title with pre-escaped HTML (e.g. a search-match badge inline); defaults to plain `article.title`. */
+  titleHtml?: string
 }) {
   const displayText = text !== undefined ? text : article.preview
 
@@ -55,7 +58,7 @@ export function StandardPreviewCard({
 
       <div className="d-flex flex-column gap-2 min-w-0">
         <PreviewLink article={article} className="public-preview__title h5 mb-0 text-decoration-none">
-          {article.title}
+          {titleHtml ? <span dangerouslySetInnerHTML={{ __html: titleHtml }} /> : article.title}
         </PreviewLink>
 
         {displayText ? (

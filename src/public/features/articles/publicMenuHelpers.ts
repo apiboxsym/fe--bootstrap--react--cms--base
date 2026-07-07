@@ -313,3 +313,81 @@ export function buildMenuTree(articles: PublicArticleRecord[], flag: MenuFlag): 
 
   return sortByPosition(roots, positionById)
 }
+
+export type SearchMatchField = 'title' | 'preview' | 'content'
+
+function stripHtml(html: string): string {
+  return html.replace(/<[^>]*>/g, ' ')
+}
+
+/**
+ * The backend's `search` filter matches `title`/`preview`/`content` with an
+ * OR (case-insensitive substring), but doesn't report which field(s) it
+ * matched in. Re-derives that client-side so the UI knows which field to
+ * display/highlight the match within — `preview`/`content` are stripped of
+ * HTML tags first so markup doesn't produce false matches/misses.
+ */
+export function findSearchMatchFields(
+  article: PublicArticleRecord,
+  query: string,
+): SearchMatchField[] {
+  const needle = query.trim().toLowerCase()
+  if (!needle) {
+    return []
+  }
+
+  const fields: SearchMatchField[] = []
+
+  if (article.title && article.title.toLowerCase().includes(needle)) {
+    fields.push('title')
+  }
+
+  if (article.preview && stripHtml(article.preview).toLowerCase().includes(needle)) {
+    fields.push('preview')
+  }
+
+  if (article.content && stripHtml(article.content).toLowerCase().includes(needle)) {
+    fields.push('content')
+  }
+
+  return fields
+}
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+/** Escapes a plain-text string for safe injection into `dangerouslySetInnerHTML`. */
+export function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+
+/**
+ * Wraps every case-insensitive occurrence of `query` in a `.badge` span,
+ * inline, right where it appears in the text — used to show a search match
+ * in place instead of a separate "found in" label. Only replaces within text
+ * nodes (never inside tags/attributes), so it's safe to run on already-HTML
+ * `preview`/`content` field values as well as on `escapeHtml`-escaped plain
+ * text (e.g. `title`).
+ */
+export function highlightSearchMatch(html: string, query: string): string {
+  const needle = query.trim()
+  if (!needle) {
+    return html
+  }
+
+  const pattern = new RegExp(escapeRegExp(needle), 'gi')
+
+  return html.replace(/(<[^>]*>)|([^<]+)/g, (_match, tag: string | undefined, text: string | undefined) => {
+    if (tag) {
+      return tag
+    }
+
+    return (text ?? '').replace(pattern, (found) => `<span class="badge text-bg-secondary">${found}</span>`)
+  })
+}

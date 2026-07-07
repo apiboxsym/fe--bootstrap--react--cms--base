@@ -8,7 +8,10 @@ import {
   buildHomeContentItems,
   buildHomePreviewItems,
   buildMenuTree,
+  escapeHtml,
   extractSlugFromPath,
+  findSearchMatchFields,
+  highlightSearchMatch,
 } from '../src/public/features/articles/publicMenuHelpers.ts'
 import type { PublicArticleRecord } from '../src/public/features/articles/publicArticlesApi.ts'
 
@@ -502,4 +505,58 @@ test('buildHomeContentItems fills a section with its own direct children that ar
     items[0].kind === 'section' ? items[0].children.map((child) => child.id) : [],
     ['child-a', 'child-b'],
   )
+})
+
+test('findSearchMatchFields reports every field the (case-insensitive) query matches', () => {
+  const article = buildArticle('a', {
+    title: 'A Widget Guide',
+    preview: '<p>Learn about gadgets</p>',
+    content: '<p>Some unrelated body text</p>',
+  })
+
+  assert.deepEqual(findSearchMatchFields(article, 'widget'), ['title'])
+  assert.deepEqual(findSearchMatchFields(article, 'GADGET'), ['preview'])
+  assert.deepEqual(findSearchMatchFields(article, 'unrelated'), ['content'])
+  assert.deepEqual(findSearchMatchFields(article, 'nope'), [])
+})
+
+test('findSearchMatchFields ignores HTML tags when matching preview/content', () => {
+  const article = buildArticle('a', {
+    title: 'Title',
+    preview: '<p class="widget">plain text</p>',
+  })
+
+  assert.deepEqual(findSearchMatchFields(article, 'widget'), [])
+  assert.deepEqual(findSearchMatchFields(article, 'plain text'), ['preview'])
+})
+
+test('findSearchMatchFields returns an empty list for a blank query', () => {
+  const article = buildArticle('a', { title: 'Title' })
+
+  assert.deepEqual(findSearchMatchFields(article, '  '), [])
+})
+
+test('escapeHtml escapes special characters', () => {
+  assert.equal(
+    escapeHtml(`<script>alert("x")</script> & 'quote'`),
+    '&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt; &amp; &#39;quote&#39;',
+  )
+})
+
+test('highlightSearchMatch wraps every case-insensitive occurrence in a badge span', () => {
+  assert.equal(
+    highlightSearchMatch('A Widget and another widget', 'widget'),
+    'A <span class="badge text-bg-secondary">Widget</span> and another <span class="badge text-bg-secondary">widget</span>',
+  )
+})
+
+test('highlightSearchMatch only replaces within text nodes, not inside tags/attributes', () => {
+  assert.equal(
+    highlightSearchMatch('<p class="widget-box">has widget here</p>', 'widget'),
+    '<p class="widget-box">has <span class="badge text-bg-secondary">widget</span> here</p>',
+  )
+})
+
+test('highlightSearchMatch returns the input unchanged for a blank query', () => {
+  assert.equal(highlightSearchMatch('some text', '  '), 'some text')
 })

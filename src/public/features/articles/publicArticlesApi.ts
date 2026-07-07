@@ -59,6 +59,10 @@ export function buildArticleChildrenPath(parentId: string): string {
   return `/articles?parentId=${encodeURIComponent(parentId)}&status=2&order[id]=desc&itemsPerPage=${getArticlesItemsPerPage()}`
 }
 
+export function buildArticleSearchPath(query: string): string {
+  return `/articles?search=${encodeURIComponent(query)}&status=2&order[id]=desc&itemsPerPage=${getArticlesItemsPerPage()}`
+}
+
 function isPublishedNow(article: PublicArticleRecord): boolean {
   if (!article.publishedAt) {
     return true
@@ -141,6 +145,32 @@ export function createPublicArticlesApi() {
         articles: response.member.filter(isPublishedNow),
         nextPath:
           response.member.length >= getArticlesItemsPerPage() ? response.view?.next : undefined,
+      }
+    },
+
+    /**
+     * Fetches one cursor page of free-text search results (`search` filter,
+     * matching `title`/`preview`/`content`), for manual "load more"
+     * pagination — same shape/rules as `getArticleChildren`. Pass the
+     * previous call's `nextPath` back in to fetch the following page.
+     */
+    async searchArticles(
+      query: string,
+      cursorPath?: string,
+    ): Promise<{ articles: PublicArticleRecord[]; nextPath?: string; totalItems: number }> {
+      const path = cursorPath ?? buildArticleSearchPath(query)
+
+      const response: ArticleCollectionResponse = await request(path, {
+        headers: {
+          Accept: 'application/ld+json',
+        },
+      })
+
+      return {
+        articles: response.member.filter(isPublishedNow),
+        nextPath:
+          response.member.length >= getArticlesItemsPerPage() ? response.view?.next : undefined,
+        totalItems: response.totalItems,
       }
     },
 
