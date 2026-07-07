@@ -73,7 +73,7 @@ export function PublicLayout() {
           )}
         </aside>
 
-        <main className="public-layout__content flex-grow-1 d-grid gap-4">
+        <main className="public-layout__content flex-grow-1 d-grid gap-4 align-content-start">
           <Outlet />
         </main>
       </div>

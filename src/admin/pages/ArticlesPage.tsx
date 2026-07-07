@@ -173,10 +173,12 @@ export function ArticlesPage() {
     setError(undefined)
 
     const loadArticles = async () => {
+      const hasActiveFilter = Boolean(filters.title.trim() || filters.type || filters.status)
+
       const collection = await articlesApi.getCollection(
         token,
         {
-          isRoot: !currentParentId,
+          isRoot: hasActiveFilter ? undefined : !currentParentId,
           title: filters.title,
           type: filters.type,
           parentId: currentParentId || undefined,
