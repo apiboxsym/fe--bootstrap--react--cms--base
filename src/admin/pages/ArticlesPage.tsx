@@ -9,7 +9,7 @@ import {
   sanitizeArticleCursorPath,
   type ArticleListingMode,
 } from '../features/articles/articlesApiHelpers'
-import { getArticlesItemsPerPage } from '../../shared/config/settings'
+import { getArticlesItemsPerPage } from '../../shared/config/siteSettings'
 import {
   readStoredArticlesGridContext,
   writeStoredArticlesGridContext,

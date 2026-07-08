@@ -14,7 +14,7 @@ import {
   getShowPageLoadingModal,
   getSiteName,
   getVerticalMenuType,
-} from '../../shared/config/settings'
+} from '../../shared/config/siteSettings'
 import { PublicNavbar } from './PublicNavbar'
 import { PublicSidebarMenu } from './PublicSidebarMenu'
 import { PublicSidebarAccordionMenu } from './PublicSidebarAccordionMenu'

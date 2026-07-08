@@ -25,7 +25,7 @@ import {
   getHomePreviewSectionChildrenLimit,
   getHomeTitle,
   getShowPageLoadingModal,
-} from '../../shared/config/settings'
+} from '../../shared/config/siteSettings'
 
 export function HomePage() {
   const { setBreadcrumbTail, setPageTitle } = useOutletContext<PublicLayoutOutletContext>()

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import type { MenuNode } from '../features/articles/publicMenuHelpers'
-import { getHomeTitle } from '../../shared/config/settings'
+import { getHomeTitle } from '../../shared/config/siteSettings'
 
 function SidebarMenuItem({ node }: { node: MenuNode }) {
   const [expanded, setExpanded] = useState(false)

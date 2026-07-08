@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { getLogoUrl, getSiteName } from '../../shared/config/settings'
+import { getLogoUrl, getSiteName } from '../../shared/config/siteSettings'
 import { PublicHorizontalMenu } from './PublicHorizontalMenu'
 import type { MenuNode } from '../features/articles/publicMenuHelpers'
 

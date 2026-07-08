@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import settingsData from '../src/shared/config/settings.json' with { type: 'json' }
+import { siteSettingsCache } from '../src/shared/config/siteSettings.ts'
 import {
   buildAccordionMenuItems,
   buildArticleHref,
@@ -191,8 +192,8 @@ test('buildMenuTree nodes carry the precomputed href and isExternal flag', () =>
 })
 
 test('buildArticleHref drops ancestor segments in short style for pages', () => {
-  const original = { isPageShortUrl: settingsData.isPageShortUrl }
-  settingsData.isPageShortUrl = true
+  const original = siteSettingsCache.urls.isPageShortUrl
+  siteSettingsCache.urls.isPageShortUrl = true
 
   try {
     const href = buildArticleHref(
@@ -205,13 +206,13 @@ test('buildArticleHref drops ancestor segments in short style for pages', () => 
 
     assert.equal(href, '/page-slug.html')
   } finally {
-    settingsData.isPageShortUrl = original.isPageShortUrl
+    siteSettingsCache.urls.isPageShortUrl = original
   }
 })
 
 test('buildArticleHref drops ancestor segments in short style for sections', () => {
-  const original = { isSectionShortUrl: settingsData.isSectionShortUrl }
-  settingsData.isSectionShortUrl = true
+  const original = siteSettingsCache.urls.isSectionShortUrl
+  siteSettingsCache.urls.isSectionShortUrl = true
 
   try {
     const href = buildArticleHref(
@@ -224,7 +225,7 @@ test('buildArticleHref drops ancestor segments in short style for sections', () 
 
     assert.equal(href, '/section-1-1')
   } finally {
-    settingsData.isSectionShortUrl = original.isSectionShortUrl
+    siteSettingsCache.urls.isSectionShortUrl = original
   }
 })
 
@@ -281,8 +282,8 @@ test('buildBreadcrumbTailItems builds one crumb per ancestor, nested style', () 
 })
 
 test('buildBreadcrumbTailItems links each ancestor to its own slug only in short section style', () => {
-  const original = settingsData.isSectionShortUrl
-  settingsData.isSectionShortUrl = true
+  const original = siteSettingsCache.urls.isSectionShortUrl
+  siteSettingsCache.urls.isSectionShortUrl = true
 
   try {
     const items = buildBreadcrumbTailItems(
@@ -301,7 +302,7 @@ test('buildBreadcrumbTailItems links each ancestor to its own slug only in short
       ['/section-1', '/section-1-1'],
     )
   } finally {
-    settingsData.isSectionShortUrl = original
+    siteSettingsCache.urls.isSectionShortUrl = original
   }
 })
 

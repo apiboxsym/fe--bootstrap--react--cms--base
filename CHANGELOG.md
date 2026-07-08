@@ -1,3 +1,14 @@
+2026-07-08 09:49 EEST
+## Site Settings Migrated From Static `settings.json` To Backend `GET /api/site_settings`
+
+- Negotiated the contract with backend across two rounds (`tasks/backend-recommendations-site-settings.md`): confirmed the old `pages` URL-prefix field is now removed from the response entirely (matches the frontend's already-prefix-free URL building from an earlier task), proposed `seo.metaTitle`/`metaDescription` as the home page's meta tags, and flagged `menu.verticalMenuType` being sent as `"tree"` against the frontend's `"all"`/`"accordion"` enum (asked backend to rename, added a defensive `"tree"` → `"all"` normalization on the frontend either way).
+- Backend ended up exposing 8 groups, not just the 3 originally discussed — `seo`, `footer`, `urls`, `general`, `menu`, `ui`, `home`, `pagination` — covering nearly the entire previous `settings.json`. Migrated all 8, not just the original 3, since backend had already done the work.
+- Added `src/shared/config/siteSettingsApi.ts` (`GET /api/site_settings?names[]=...` for all 8 groups, per-field defensive parsing — a missing group or a field of the wrong type is a parse failure, not a silent default) and `siteSettings.ts` (in-memory cache object + `loadSiteSettings()` fetched once per app session + one getter per moved field, same names/signatures as their old `settings.ts` counterparts so call sites only needed an import-path change).
+- `settings.ts`/`settings.json` now hold only `imagePresets`/`staticMenuLinks` — the two fields with no backend equivalent.
+- `PublicApp.tsx`/`AdminApp.tsx` now gate their router behind `loadSiteSettings()`: a spinner while loading, and a blocking full-app error screen (no local-defaults fallback) if the fetch or parse fails — several fields (e.g. `urls.isPageShortUrl`/`isSectionShortUrl`) are load-bearing for every link `buildArticleHref` builds, so a silent degrade would produce subtly broken navigation instead of an obvious failure.
+- Updated `tests/public-menu-helpers.test.ts`'s `isPageShortUrl`/`isSectionShortUrl` override tests to mutate the new `siteSettingsCache` object directly instead of the old `settings.json` import (mirrors the same "mutate nested properties, restore in `finally`" pattern).
+- Verified `tsc`/lint/89 tests pass, and live end-to-end against the real backend in both apps: public site renders `siteName`/`homeTitle`/SEO meta/`verticalMenuType` (`"tree"` correctly normalized to `"all"`) with no console errors; confirmed via network inspection that the admin grid's `itemsPerPage` now comes from the backend's `pagination.articlesItemsPerPage` (`50`) instead of the old local default (`3`).
+
 2026-07-07 23:11 EEST
 ## Config-Driven Static Menu Links
 

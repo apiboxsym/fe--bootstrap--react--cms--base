@@ -1,4 +1,4 @@
-import { getArticlesItemsPerPage } from '../../../shared/config/settings.ts'
+import { getArticlesItemsPerPage } from '../../../shared/config/siteSettings.ts'
 
 export type ArticleFilters = {
   title?: string

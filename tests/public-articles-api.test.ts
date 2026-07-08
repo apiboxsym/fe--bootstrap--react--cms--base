@@ -4,7 +4,7 @@ import {
   buildArticleChildrenPath,
   buildArticleSearchPath,
 } from '../src/public/features/articles/publicArticlesApi.ts'
-import { getArticlesItemsPerPage } from '../src/shared/config/settings.ts'
+import { getArticlesItemsPerPage } from '../src/shared/config/siteSettings.ts'
 
 test('buildArticleChildrenPath filters by parentId, published status, and id-cursor order', () => {
   assert.equal(

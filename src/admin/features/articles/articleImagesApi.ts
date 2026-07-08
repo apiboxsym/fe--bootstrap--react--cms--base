@@ -3,7 +3,7 @@ import { getAppEnv } from '../../../shared/config/env'
 import {
   getArticleImagesItemsPerPage,
   getUseArticleImagesCursorPagination,
-} from '../../../shared/config/settings.ts'
+} from '../../../shared/config/siteSettings.ts'
 import type { MediaItem } from '../../components/media/mediaTypes'
 import {
   buildArticleImageCollectionPath,

@@ -1,9 +1,11 @@
 import {
-  getIsPageShortUrl,
-  getIsSectionShortUrl,
   getStaticMenuLinks,
   type StaticMenuPosition,
 } from '../../../shared/config/settings.ts'
+import {
+  getIsPageShortUrl,
+  getIsSectionShortUrl,
+} from '../../../shared/config/siteSettings.ts'
 import type { BreadcrumbItem } from '../../components/Breadcrumbs'
 import type { PublicArticleRecord } from './publicArticlesApi'
 

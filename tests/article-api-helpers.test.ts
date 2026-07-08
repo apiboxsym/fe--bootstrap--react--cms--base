@@ -16,7 +16,7 @@ import {
   createNewArticleFormState,
   validateArticleFormState,
 } from '../src/admin/features/articles/articleFormTypes.ts'
-import { getArticlesItemsPerPage } from '../src/shared/config/settings.ts'
+import { getArticlesItemsPerPage } from '../src/shared/config/siteSettings.ts'
 
 test('buildArticleCollectionPath uses cursor contract by default', () => {
   const path = buildArticleCollectionPath({

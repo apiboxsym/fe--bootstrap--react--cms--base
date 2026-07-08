@@ -17,7 +17,7 @@ import {
 import { LoadingModal } from '../components/LoadingModal'
 import { StandardPreviewCard } from '../components/StandardPreviewCard'
 import type { PublicLayoutOutletContext } from '../components/PublicLayout'
-import { getShowPageLoadingModal } from '../../shared/config/settings'
+import { getShowPageLoadingModal } from '../../shared/config/siteSettings'
 
 type SearchState = {
   query: string

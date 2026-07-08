@@ -1,6 +1,6 @@
 import { createHttpClient } from '../../../shared/api/httpClient.ts'
 import { getAppEnv } from '../../../shared/config/env.ts'
-import { getArticlesItemsPerPage } from '../../../shared/config/settings.ts'
+import { getArticlesItemsPerPage } from '../../../shared/config/siteSettings.ts'
 
 export type PublicArticleParentChainItem = {
   id: string

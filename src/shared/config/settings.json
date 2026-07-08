@@ -1,19 +1,4 @@
 {
-  "siteName": "CMS Site",
-  "homeTitle": "Welcome",
-  "homeMetaTitle": "CMS Site — Welcome",
-  "homeMetaDescription": "Public frontend shell for the CMS website.",
-  "logoUrl": "",
-  "isPageShortUrl": false,
-  "isSectionShortUrl": false,
-  "verticalMenuType": "all",
-  "showPageLoadingModal": true,
-  "showPagePreview": true,
-  "articlesItemsPerPage": 3,
-  "articleImagesItemsPerPage": 10,
-  "useArticleImagesCursorPagination": false,
-  "homePreviewPageLimit": 5,
-  "homePreviewSectionChildrenLimit": 6,
   "imagePresets": {
     "article": [
       { "key": "600x600", "width": 600, "height": 600 },

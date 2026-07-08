@@ -3,7 +3,7 @@ import { getAppEnv } from '../../../shared/config/env.ts'
 import {
   getArticleImagesItemsPerPage,
   getUseArticleImagesCursorPagination,
-} from '../../../shared/config/settings.ts'
+} from '../../../shared/config/siteSettings.ts'
 
 export type PublicImageVariant = {
   width: number

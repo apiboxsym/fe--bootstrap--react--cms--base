@@ -1,5 +1,5 @@
 import type { ImageVariant, MediaItem } from '../../components/media/mediaTypes'
-import { getArticleImagesItemsPerPage } from '../../../shared/config/settings.ts'
+import { getArticleImagesItemsPerPage } from '../../../shared/config/siteSettings.ts'
 
 function parseArticleImageIdFromIri(articleImageIri?: unknown): string | null {
   if (typeof articleImageIri !== 'string' || !articleImageIri) {

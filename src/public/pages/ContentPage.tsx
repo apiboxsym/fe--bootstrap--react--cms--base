@@ -22,7 +22,7 @@ import { LoadingModal } from '../components/LoadingModal'
 import { StandardPreviewCard } from '../components/StandardPreviewCard'
 import type { PublicLayoutOutletContext } from '../components/PublicLayout'
 import { setMetaDescription } from '../utils/pageMeta'
-import { getShowPageLoadingModal, getShowPagePreview } from '../../shared/config/settings'
+import { getShowPageLoadingModal, getShowPagePreview } from '../../shared/config/siteSettings'
 
 type ContentState =
   | { status: 'loading' }

@@ -5,7 +5,7 @@ import {
   extractSlugFromPath,
 } from '../features/articles/publicMenuHelpers'
 import type { PublicArticleRecord } from '../features/articles/publicArticlesApi'
-import { getHomeTitle } from '../../shared/config/settings'
+import { getHomeTitle } from '../../shared/config/siteSettings'
 
 export function PublicSidebarAccordionMenu({
   articles,
