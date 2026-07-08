@@ -44,10 +44,6 @@ export function LoginPage() {
       <div className="admin-login-card rounded-4 p-4 p-md-5">
         <p className="text-uppercase small text-secondary mb-2">CMS Admin</p>
         <h1 className="h2 mb-3">Sign in</h1>
-        <p className="text-secondary">
-          Admin authentication uses the backend security routes outside `/api`.
-          The current contract is `POST /admin/login` and `GET /admin/me`.
-        </p>
 
         {!env.backendBaseUrl ? (
           <div className="alert alert-warning" role="alert">

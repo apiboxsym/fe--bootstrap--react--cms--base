@@ -9,7 +9,6 @@ import {
   sanitizeArticleCursorPath,
   type ArticleListingMode,
 } from '../features/articles/articlesApiHelpers'
-import { articleStatusOptions } from '../features/articles/articleFormTypes'
 import { getArticlesItemsPerPage } from '../../shared/config/siteSettings'
 import {
   readStoredArticlesGridContext,
@@ -20,6 +19,8 @@ import type { ArticlesGridNavigationState } from '../features/articles/articlesG
 import { useAdminAuth } from '../auth/useAdminAuth'
 import { useAdminApiErrorHandler } from '../auth/useAdminApiErrorHandler'
 import { Feedback } from '../components/Feedback'
+import { ConfirmModal } from '../components/ConfirmModal'
+import { ArticlesBulkActionsModal } from '../components/ArticlesBulkActionsModal'
 
 type BreadcrumbItem = {
   id: string
@@ -143,6 +144,8 @@ export function ArticlesPage() {
   const [deleting, setDeleting] = useState(false)
   const [bulkStatus, setBulkStatus] = useState('2')
   const [changingStatus, setChangingStatus] = useState(false)
+  const [actionsModalOpen, setActionsModalOpen] = useState(false)
+  const [pendingDeleteTargets, setPendingDeleteTargets] = useState<ArticleRecord[] | null>(null)
   const [error, setError] = useState<string>()
   const [notice, setNotice] = useState<string>()
   const [nextPagePath, setNextPagePath] = useState<string>()
@@ -414,17 +417,16 @@ export function ArticlesPage() {
     })
   }
 
-  async function deleteArticles(targetArticles: ArticleRecord[]) {
-    if (!token || targetArticles.length === 0 || deleting) {
+  function requestDelete(targetArticles: ArticleRecord[]) {
+    if (targetArticles.length === 0) {
       return
     }
 
-    const includesSection = targetArticles.some((article) => article.type === 'section')
-    const confirmed = window.confirm(
-      buildDeleteConfirmMessage(targetArticles.length, includesSection),
-    )
+    setPendingDeleteTargets(targetArticles)
+  }
 
-    if (!confirmed) {
+  async function deleteArticles(targetArticles: ArticleRecord[]) {
+    if (!token || targetArticles.length === 0 || deleting) {
       return
     }
 
@@ -448,6 +450,15 @@ export function ArticlesPage() {
     }
   }
 
+  async function handleConfirmDelete() {
+    const targets = pendingDeleteTargets
+    setPendingDeleteTargets(null)
+
+    if (targets) {
+      await deleteArticles(targets)
+    }
+  }
+
   async function applyBulkStatus(targetArticles: ArticleRecord[], nextStatus: string) {
     if (!token || targetArticles.length === 0 || changingStatus) {
       return
@@ -462,6 +473,7 @@ export function ArticlesPage() {
       }
 
       setSelectedIds([])
+      setActionsModalOpen(false)
       setNotice(`Updated status for ${targetArticles.length} article${targetArticles.length === 1 ? '' : 's'}`)
       setReloadNonce((current) => current + 1)
     } catch (statusError) {
@@ -732,43 +744,13 @@ export function ArticlesPage() {
                   >
                     Refresh
                   </button>
-                  <select
-                    className="form-select form-select-sm d-inline-block w-auto me-2"
-                    value={bulkStatus}
-                    onChange={(event) => setBulkStatus(event.target.value)}
-                    disabled={selectedIds.length === 0 || changingStatus}
-                    aria-label="New status for selected articles"
-                  >
-                    {articleStatusOptions.map((option) => (
-                      <option key={option.value} value={option.value}>
-                        {option.label}
-                      </option>
-                    ))}
-                  </select>
                   <button
-                    className="btn btn-sm btn-outline-secondary me-2"
+                    className="btn btn-sm btn-outline-secondary"
                     type="button"
-                    disabled={selectedIds.length === 0 || changingStatus || loading}
-                    onClick={() =>
-                      applyBulkStatus(
-                        articles.filter((article) => selectedIds.includes(article['@id'])),
-                        bulkStatus,
-                      )
-                    }
+                    disabled={selectedIds.length === 0 || changingStatus || deleting || loading}
+                    onClick={() => setActionsModalOpen(true)}
                   >
-                    {changingStatus ? 'Applying...' : 'Apply'}
-                  </button>
-                  <button
-                    className="btn btn-sm btn-outline-danger"
-                    type="button"
-                    disabled={selectedIds.length === 0 || deleting || loading}
-                    onClick={() =>
-                      deleteArticles(
-                        articles.filter((article) => selectedIds.includes(article['@id'])),
-                      )
-                    }
-                  >
-                    Delete selected
+                    Actions{selectedIds.length > 0 ? ` (${selectedIds.length})` : ''}
                   </button>
                 </th>
               </tr>
@@ -848,7 +830,7 @@ export function ArticlesPage() {
                           className="btn btn-sm btn-outline-danger"
                           type="button"
                           disabled={deleting || loading}
-                          onClick={() => deleteArticles([article])}
+                          onClick={() => requestDelete([article])}
                         >
                           Delete
                         </button>
@@ -924,6 +906,42 @@ export function ArticlesPage() {
         </div>
       </section>
       </div>
+
+      <ArticlesBulkActionsModal
+        open={actionsModalOpen}
+        selectedCount={selectedIds.length}
+        bulkStatus={bulkStatus}
+        onBulkStatusChange={setBulkStatus}
+        changingStatus={changingStatus}
+        onApplyStatus={() =>
+          applyBulkStatus(
+            articles.filter((article) => selectedIds.includes(article['@id'])),
+            bulkStatus,
+          )
+        }
+        onRequestDelete={() => {
+          setActionsModalOpen(false)
+          requestDelete(articles.filter((article) => selectedIds.includes(article['@id'])))
+        }}
+        onClose={() => setActionsModalOpen(false)}
+      />
+
+      <ConfirmModal
+        open={pendingDeleteTargets !== null}
+        title="Delete articles"
+        message={
+          pendingDeleteTargets
+            ? buildDeleteConfirmMessage(
+                pendingDeleteTargets.length,
+                pendingDeleteTargets.some((article) => article.type === 'section'),
+              )
+            : ''
+        }
+        confirmLabel="Delete"
+        variant="danger"
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setPendingDeleteTargets(null)}
+      />
 
       {childMenu
         ? createPortal(

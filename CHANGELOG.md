@@ -1,3 +1,19 @@
+2026-07-08 21:50 EEST
+## Login Page: Removed The Backend Auth Contract Helper Text
+
+- Removed the "Admin authentication uses the backend security routes outside `/api`. The current contract is `POST /admin/login` and `GET /admin/me`." paragraph from `LoginPage.tsx`.
+- Verified `tsc -b`, lint, all 135 tests, and the admin build pass.
+
+2026-07-08 21:47 EEST
+## Articles Grid: Bulk Actions Modal + Bootstrap Confirm Dialogs Everywhere (No More `window.confirm`)
+
+- **New `src/admin/components/ConfirmModal.tsx`** — generic reusable Bootstrap-native confirm dialog (reuses the already-styled `.admin-feedback-modal` shell/color variants rather than new CSS). Replaces every `window.confirm()` call in the admin app:
+  - `ArticlesPage.tsx` — both single-row and bulk article delete.
+  - `SiteSettingsPage.tsx` — both single-row and bulk site-setting delete.
+  - `JsonEditorEntryRow.tsx` — the per-field/array-item delete confirm (affects both `JsonEditorModal` and the inline `JsonEditorInline` editor, since both share this row component).
+- **New `src/admin/components/ArticlesBulkActionsModal.tsx`** — the grid toolbar's inline status `<select>`+`Apply`+`Delete selected` trio (crammed into the table header) is now a single `Actions (N)` button that opens a modal containing both: a "Change status to" control and a "Delete selected" button. Clicking "Delete selected" inside it closes the Actions modal and opens the new `ConfirmModal`; confirming runs the same soft-delete logic as before. `Refresh` stays as its own toolbar button (not a "selected rows" action).
+- Verified `tsc -b`, lint, all 135 tests, and the admin build pass. Verified live in a headless browser with a `page.on('dialog')` trap that fails the check if any native dialog ever fires: opened the Actions modal (2 rows selected), triggered delete → Bootstrap confirm modal appeared (red header, correct message) → Cancel left rows untouched → re-triggered and confirmed → correct soft-delete `PATCH` sent. No native dialog fired at any point. Also verified the JSON editor's field-delete confirm shows the same Bootstrap modal instead of a native dialog.
+
 2026-07-08 21:24 EEST
 ## Articles Grid: Published Date-Range Filter, Status Names, Bulk Status Change, Drop `Position` Column
 

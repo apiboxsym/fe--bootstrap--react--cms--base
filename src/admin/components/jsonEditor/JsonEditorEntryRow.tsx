@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import {
   removeEntryById,
   toggleCollapsed,
@@ -7,6 +8,7 @@ import {
   type DraftValue,
 } from './jsonEditorDraft'
 import { JsonEditorEntryList } from './JsonEditorEntryList'
+import { ConfirmModal } from '../ConfirmModal'
 
 const scalarTypeOptions: { value: DraftScalarType; label: string }[] = [
   { value: 'string', label: 'String' },
@@ -51,12 +53,10 @@ export function JsonEditorEntryRow({
   hasKeyError = false,
 }: JsonEditorEntryRowProps) {
   const { value } = entry
+  const [confirmOpen, setConfirmOpen] = useState(false)
 
-  function handleRemove() {
-    if (!window.confirm(buildDeleteConfirmMessage(entry, isArrayItem, index))) {
-      return
-    }
-
+  function handleConfirmRemove() {
+    setConfirmOpen(false)
     mutate((root) => removeEntryById(root, entry.id))
   }
 
@@ -109,7 +109,7 @@ export function JsonEditorEntryRow({
         <button
           type="button"
           className="btn btn-sm btn-outline-danger admin-json-editor-row__delete"
-          onClick={handleRemove}
+          onClick={() => setConfirmOpen(true)}
         >
           Delete
         </button>
@@ -120,6 +120,16 @@ export function JsonEditorEntryRow({
           <JsonEditorEntryList container={value} mutate={mutate} />
         </div>
       ) : null}
+
+      <ConfirmModal
+        open={confirmOpen}
+        title="Delete field"
+        message={buildDeleteConfirmMessage(entry, isArrayItem, index)}
+        confirmLabel="Delete"
+        variant="danger"
+        onConfirm={handleConfirmRemove}
+        onCancel={() => setConfirmOpen(false)}
+      />
     </div>
   )
 }

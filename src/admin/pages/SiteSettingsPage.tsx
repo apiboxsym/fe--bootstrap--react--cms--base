@@ -9,6 +9,7 @@ import {
 import { useAdminAuth } from '../auth/useAdminAuth'
 import { useAdminApiErrorHandler } from '../auth/useAdminApiErrorHandler'
 import { Feedback } from '../components/Feedback'
+import { ConfirmModal } from '../components/ConfirmModal'
 
 const statusOptions = [
   { value: '', label: 'Any status' },
@@ -58,6 +59,7 @@ export function SiteSettingsPage() {
   const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [titleFilter, setTitleFilter] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
+  const [pendingDeleteTargets, setPendingDeleteTargets] = useState<SiteSettingRecord[] | null>(null)
 
   useEffect(() => {
     const locationNotice = location.state?.notice
@@ -125,16 +127,16 @@ export function SiteSettingsPage() {
   const allSelectableSelected =
     selectableIds.length > 0 && selectableIds.every((id) => selectedIds.includes(id))
 
-  async function deleteRecords(targetRecords: SiteSettingRecord[]) {
-    if (!token || targetRecords.length === 0 || deleting) {
+  function requestDelete(targetRecords: SiteSettingRecord[]) {
+    if (targetRecords.length === 0) {
       return
     }
 
-    const confirmed = window.confirm(
-      `Permanently delete ${targetRecords.length} selected site setting${targetRecords.length === 1 ? '' : 's'}? This cannot be undone.`,
-    )
+    setPendingDeleteTargets(targetRecords)
+  }
 
-    if (!confirmed) {
+  async function deleteRecords(targetRecords: SiteSettingRecord[]) {
+    if (!token || targetRecords.length === 0 || deleting) {
       return
     }
 
@@ -155,6 +157,15 @@ export function SiteSettingsPage() {
       }
     } finally {
       setDeleting(false)
+    }
+  }
+
+  async function handleConfirmDelete() {
+    const targets = pendingDeleteTargets
+    setPendingDeleteTargets(null)
+
+    if (targets) {
+      await deleteRecords(targets)
     }
   }
 
@@ -275,7 +286,7 @@ export function SiteSettingsPage() {
                     type="button"
                     disabled={selectedIds.length === 0 || deleting || loading}
                     onClick={() =>
-                      deleteRecords(records.filter((record) => selectedIds.includes(record['@id'])))
+                      requestDelete(records.filter((record) => selectedIds.includes(record['@id'])))
                     }
                   >
                     Delete selected
@@ -343,7 +354,7 @@ export function SiteSettingsPage() {
                           type="button"
                           disabled={deleting || loading || protectedRecord}
                           title={protectedRecord ? 'The "site" record cannot be deleted.' : undefined}
-                          onClick={() => deleteRecords([record])}
+                          onClick={() => requestDelete([record])}
                         >
                           Delete
                         </button>
@@ -364,6 +375,20 @@ export function SiteSettingsPage() {
           </table>
         </div>
       </section>
+
+      <ConfirmModal
+        open={pendingDeleteTargets !== null}
+        title="Delete site settings"
+        message={
+          pendingDeleteTargets
+            ? `Permanently delete ${pendingDeleteTargets.length} selected site setting${pendingDeleteTargets.length === 1 ? '' : 's'}? This cannot be undone.`
+            : ''
+        }
+        confirmLabel="Delete"
+        variant="danger"
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setPendingDeleteTargets(null)}
+      />
     </div>
   )
 }
