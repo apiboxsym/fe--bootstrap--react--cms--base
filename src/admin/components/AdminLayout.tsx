@@ -24,6 +24,9 @@ export function AdminLayout() {
               <NavLink className="nav-link rounded-3 px-3 py-2" to="/articles">
                 Articles
               </NavLink>
+              <NavLink className="nav-link rounded-3 px-3 py-2" to="/site-settings">
+                Site Settings
+              </NavLink>
             </nav>
 
             <button

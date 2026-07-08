@@ -413,3 +413,150 @@
 .admin-actions-menu__link:hover {
   background: rgba(12, 108, 104, 0.08);
 }
+
+.admin-json-editor-modal {
+  width: min(760px, 100%);
+  max-height: min(720px, 90vh);
+  display: flex;
+  flex-direction: column;
+  border-radius: 1rem;
+  overflow: hidden;
+  background: #fffdf8;
+  box-shadow: 0 24px 50px rgba(19, 42, 51, 0.28);
+}
+
+.admin-json-editor-modal__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.25rem;
+  color: #fff;
+  background: var(--admin-ink);
+}
+
+.admin-json-editor-modal__body {
+  padding: 1.25rem;
+  overflow-y: auto;
+}
+
+.admin-json-editor-inline {
+  padding: 1rem;
+  border: 1px solid var(--admin-border, rgba(19, 42, 51, 0.15));
+  border-radius: 0.5rem;
+  background: rgba(19, 42, 51, 0.02);
+}
+
+.admin-json-editor-modal__footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding: 0.75rem 1.25rem 1.25rem;
+}
+
+.admin-json-editor-entry-list {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.admin-json-editor-row {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.admin-json-editor-row__main {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.admin-json-editor-row__toggle {
+  flex-shrink: 0;
+  width: 1.5rem;
+  height: 1.75rem;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  font-size: 0.85rem;
+  color: var(--admin-ink);
+}
+
+.admin-json-editor-row__toggle-spacer {
+  flex-shrink: 0;
+  width: 1.5rem;
+}
+
+.admin-json-editor-row__index {
+  flex-shrink: 0;
+  min-width: 2rem;
+  padding-top: 0.35rem;
+  color: var(--admin-ink);
+  opacity: 0.6;
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-json-editor-row__key-wrap {
+  flex: 0 0 auto;
+  width: 10rem;
+}
+
+.admin-json-editor-row__key {
+  width: 100%;
+}
+
+.admin-json-editor-row__value {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.admin-json-editor-row__value-inputs {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.admin-json-editor-row__type {
+  flex: 0 0 auto;
+  width: 8rem;
+}
+
+.admin-json-editor-row__text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.admin-json-editor-row__checkbox {
+  margin-top: 0;
+}
+
+.admin-json-editor-row__null {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  white-space: nowrap;
+}
+
+.admin-json-editor-row__delete {
+  flex-shrink: 0;
+}
+
+.admin-json-editor-row__children {
+  margin-left: 2rem;
+  padding-left: 0.75rem;
+  border-left: 2px solid rgba(12, 108, 104, 0.15);
+}
+
+.admin-json-editor-add-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+}
+
+.admin-json-editor-demo-output {
+  padding: 0.75rem 1rem;
+  border-radius: 0.5rem;
+  background: rgba(19, 42, 51, 0.05);
+  white-space: pre-wrap;
+  word-break: break-word;
+}

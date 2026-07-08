@@ -18,6 +18,7 @@ export type ArticleRecord = {
   title: string
   parentChain?: Array<{
     id: string
+    slug?: string | null
     title: string
   }> | null
   preview?: string | null

@@ -6,6 +6,14 @@ import {
   buildArticleImageIriFromId,
   mapArticleImageRecordToMediaItem,
 } from '../features/articles/articleImagesApiHelpers'
+import {
+  buildEffectiveParentChain,
+  isSkinsSiteSetting,
+  parseSkinsConfig,
+  resolveAutoAssignedSkin,
+  DEFAULT_AUTO_ASSIGNED_SKIN,
+} from '../features/articles/articleSkinAutoAssign'
+import { createSiteSettingsApi } from '../features/siteSettings/siteSettingsApi'
 import { RichTextEditor } from '../components/RichTextEditor'
 import { DateTimePicker } from '../components/DateTimePicker'
 import { MediaFileUploader } from '../components/media/MediaFileUploader'
@@ -41,6 +49,12 @@ const articleStatusOptions = [
   { value: '2', label: 'Active' },
   { value: '3', label: 'In review' },
 ]
+
+const articleTypeLabels: Record<'page' | 'section' | 'external_url', string> = {
+  page: 'Page',
+  section: 'Section',
+  external_url: 'External URL',
+}
 
 function resolveRequestedType(requestedType: string | null) {
   return requestedType === 'page' ||
@@ -94,6 +108,7 @@ export function ArticleEditorPage() {
   const navigate = useNavigate()
   const articlesApi = useMemo(() => createArticlesApi(), [])
   const articleImagesApi = useMemo(() => createArticleImagesApi(), [])
+  const siteSettingsApi = useMemo(() => createSiteSettingsApi(), [])
   const [formState, setFormState] = useState<ArticleFormState>(
     createNewArticleFormState(
       resolveRequestedType(requestedType),
@@ -104,6 +119,7 @@ export function ArticleEditorPage() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string>()
   const [skinModalOpen, setSkinModalOpen] = useState(false)
+  const [parentTitleChain, setParentTitleChain] = useState<string[]>([])
 
   function navigateToArticlesGrid(notice?: string) {
     const storedGridContext = readStoredArticlesGridContext()
@@ -131,14 +147,59 @@ export function ArticleEditorPage() {
     }
 
     if (!articleId) {
-      setLoading(false)
-      setFormState(
-        createNewArticleFormState(
-          resolveRequestedType(requestedType),
-          requestedParentId,
-        ),
+      const baseFormState = createNewArticleFormState(
+        resolveRequestedType(requestedType),
+        requestedParentId,
       )
-      return
+      const parentId = baseFormState.parent.trim()
+
+      if (!parentId) {
+        setLoading(false)
+        setFormState({ ...baseFormState, skin: DEFAULT_AUTO_ASSIGNED_SKIN })
+        setParentTitleChain([])
+        return
+      }
+
+      let cancelledNew = false
+      setLoading(true)
+      setFormState(baseFormState)
+
+      Promise.all([articlesApi.getOne(token, parentId), siteSettingsApi.getCollection(token)])
+        .then(([parentRecord, siteSettingsCollection]) => {
+          if (cancelledNew) {
+            return
+          }
+
+          const skinsRecord = siteSettingsCollection.member.find((record) =>
+            isSkinsSiteSetting(record.title),
+          )
+          const skinsConfig = parseSkinsConfig(skinsRecord?.data)
+          const parentChain = buildEffectiveParentChain(parentRecord)
+          const resolvedSkin = resolveAutoAssignedSkin(skinsConfig, parentChain)
+
+          setFormState((current) => ({ ...current, skin: resolvedSkin }))
+          setParentTitleChain([
+            ...(parentRecord.parentChain ?? []).map((ancestor) => ancestor.title),
+            parentRecord.title,
+          ])
+        })
+        .catch(() => {
+          // A convenience default, not a required load — silently fall back
+          // rather than blocking the create form with an error banner.
+          if (!cancelledNew) {
+            setFormState((current) => ({ ...current, skin: DEFAULT_AUTO_ASSIGNED_SKIN }))
+            setParentTitleChain([])
+          }
+        })
+        .finally(() => {
+          if (!cancelledNew) {
+            setLoading(false)
+          }
+        })
+
+      return () => {
+        cancelledNew = true
+      }
     }
 
     let cancelled = false
@@ -183,6 +244,7 @@ export function ArticleEditorPage() {
     handleApiError,
     requestedParentId,
     requestedType,
+    siteSettingsApi,
     token,
   ])
 
@@ -296,12 +358,10 @@ export function ArticleEditorPage() {
             Article Editor
           </p>
           <h2 className="h3 mb-2">
-            {articleId ? 'Edit article' : 'Create article'}
+            {articleId
+              ? 'Edit article'
+              : `Create ${[...parentTitleChain, articleTypeLabels[formState.type]].join(' > ')}`}
           </h2>
-          <p className="text-secondary mb-0">
-            Hidden parent field stores UUID. Leave `slug` empty when
-            backend generation is desired.
-          </p>
         </div>
       </section>
 

@@ -28,13 +28,20 @@ export type SiteSettingsData = {
   pagination: PaginationSiteSettings
 }
 
-type SiteSettingMember = {
-  name: string
-  values: Record<string, unknown>
+/**
+ * The backend moved settings storage from `config/site_settings.yaml` to a
+ * DB-backed `SiteSetting` entity/CRUD resource — the response envelope
+ * changed shape accordingly: one record (`title`/`data`, `data` holding all
+ * groups as nested keys) instead of one member per group (`name`/`values`).
+ * See `tasks/frontend-recommendations-site-settings.md`.
+ */
+type SiteSettingRecord = {
+  title: string
+  data: Record<string, unknown>
 }
 
 type SiteSettingCollectionResponse = {
-  member: SiteSettingMember[]
+  member: SiteSettingRecord[]
 }
 
 const GROUP_NAMES = [
@@ -47,6 +54,9 @@ const GROUP_NAMES = [
   'home',
   'pagination',
 ] as const
+
+/** The one settings record the whole app reads from — see the module doc comment above. */
+const SITE_SETTINGS_TITLE = 'site'
 
 function buildApiBaseUrl(): string {
   const env = getAppEnv()
@@ -63,12 +73,7 @@ function buildApiBaseUrl(): string {
 }
 
 function buildSiteSettingsPath(): string {
-  const params = new URLSearchParams()
-  for (const name of GROUP_NAMES) {
-    params.append('names[]', name)
-  }
-
-  return `/site_settings?${params.toString()}`
+  return `/site_settings?title=${encodeURIComponent(SITE_SETTINGS_TITLE)}`
 }
 
 class SiteSettingsParseError extends Error {}
@@ -131,15 +136,19 @@ function parseVerticalMenuType(values: Record<string, unknown>): 'all' | 'accord
 }
 
 function findGroupValues(
-  members: SiteSettingMember[],
+  record: SiteSettingRecord | undefined,
   name: (typeof GROUP_NAMES)[number],
 ): Record<string, unknown> {
-  const member = members.find((candidate) => candidate.name === name)
-  if (!member) {
-    throw new SiteSettingsParseError(`Missing "${name}" group in site_settings response`)
+  if (!record) {
+    throw new SiteSettingsParseError(`Missing "${SITE_SETTINGS_TITLE}" site_settings record`)
   }
 
-  return member.values
+  const group = record.data[name]
+  if (typeof group !== 'object' || group === null || Array.isArray(group)) {
+    throw new SiteSettingsParseError(`Missing "${name}" group in site_settings record's "data"`)
+  }
+
+  return group as Record<string, unknown>
 }
 
 export async function fetchSiteSettings(): Promise<SiteSettingsData> {
@@ -151,14 +160,16 @@ export async function fetchSiteSettings(): Promise<SiteSettingsData> {
     },
   })
 
-  const seoValues = findGroupValues(response.member, 'seo')
-  const footerValues = findGroupValues(response.member, 'footer')
-  const urlsValues = findGroupValues(response.member, 'urls')
-  const generalValues = findGroupValues(response.member, 'general')
-  const menuValues = findGroupValues(response.member, 'menu')
-  const uiValues = findGroupValues(response.member, 'ui')
-  const homeValues = findGroupValues(response.member, 'home')
-  const paginationValues = findGroupValues(response.member, 'pagination')
+  const record = response.member.find((candidate) => candidate.title === SITE_SETTINGS_TITLE)
+
+  const seoValues = findGroupValues(record, 'seo')
+  const footerValues = findGroupValues(record, 'footer')
+  const urlsValues = findGroupValues(record, 'urls')
+  const generalValues = findGroupValues(record, 'general')
+  const menuValues = findGroupValues(record, 'menu')
+  const uiValues = findGroupValues(record, 'ui')
+  const homeValues = findGroupValues(record, 'home')
+  const paginationValues = findGroupValues(record, 'pagination')
 
   return {
     seo: {
