@@ -11,9 +11,11 @@ import { DateTimePicker } from '../components/DateTimePicker'
 import { MediaFileUploader } from '../components/media/MediaFileUploader'
 import { Feedback } from '../components/Feedback'
 import { SavingModal } from '../components/SavingModal'
+import { SkinPickerModal } from '../components/SkinPickerModal'
 import { exportMediaItemsWithBase64 } from '../components/media/mediaExport'
 import type { MediaItem } from '../components/media/mediaTypes'
 import { getImagePresets } from '../../shared/config/settings'
+import { getArticleSkinMeta } from '../../shared/config/articleSkins'
 import {
   buildRestoreFormState,
   buildSoftDeleteFormState,
@@ -101,6 +103,7 @@ export function ArticleEditorPage() {
   const [loading, setLoading] = useState(isEditing)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string>()
+  const [skinModalOpen, setSkinModalOpen] = useState(false)
 
   function navigateToArticlesGrid(notice?: string) {
     const storedGridContext = readStoredArticlesGridContext()
@@ -354,6 +357,36 @@ export function ArticleEditorPage() {
                 </label>
               </div>
             </div>
+
+            <div>
+              <div className="form-label mb-2">Skin</div>
+              <div className="d-flex align-items-center gap-3">
+                <span className="fw-semibold">
+                  {getArticleSkinMeta(formState.type, formState.skin)?.label ??
+                    getArticleSkinMeta(formState.type, 'default')?.label}
+                </span>
+                <button
+                  type="button"
+                  className="btn btn-outline-secondary btn-sm"
+                  onClick={() => setSkinModalOpen(true)}
+                >
+                  Choose skin…
+                </button>
+              </div>
+            </div>
+
+            <SkinPickerModal
+              open={skinModalOpen}
+              type={formState.type}
+              selectedKey={formState.skin || 'default'}
+              onSelect={(key) =>
+                setFormState((current) => ({
+                  ...current,
+                  skin: key === 'default' ? '' : key,
+                }))
+              }
+              onClose={() => setSkinModalOpen(false)}
+            />
 
             <input
               type="hidden"

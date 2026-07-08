@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useOutletContext } from 'react-router-dom'
 import { LoadingModal } from '../components/LoadingModal'
-import { PreviewLink, StandardPreviewCard } from '../components/StandardPreviewCard'
+import { PreviewLink } from '../components/PreviewLink'
+import { resolveArticleSkinType, resolveCardView, resolveDetailView } from '../skins/registry'
 import type { PublicLayoutOutletContext } from '../components/PublicLayout'
 import { setMetaDescription } from '../utils/pageMeta'
 import {
@@ -134,14 +135,23 @@ export function HomePage() {
         <LoadingModal open={getShowPageLoadingModal()} />
       ) : previewItems.length > 0 ? (
         <div className="d-grid gap-4">
-          {previewItems.map((item) =>
-            item.kind === 'page' ? (
-              <StandardPreviewCard
-                key={resolveArticleId(item.article)}
-                article={item.article}
-                imagePath={previewImages[resolveArticleId(item.article)]}
-              />
-            ) : (
+          {previewItems.map((item) => {
+            if (item.kind === 'page') {
+              const CardView = resolveCardView(
+                resolveArticleSkinType(item.article.type),
+                item.article.skin?.name,
+              )
+
+              return (
+                <CardView
+                  key={resolveArticleId(item.article)}
+                  article={item.article}
+                  imagePath={previewImages[resolveArticleId(item.article)]}
+                />
+              )
+            }
+
+            return (
               <section key={resolveArticleId(item.article)}>
                 <div className="d-flex flex-column flex-sm-row gap-3 mb-3">
                   {previewImages[resolveArticleId(item.article)] ? (
@@ -170,19 +180,26 @@ export function HomePage() {
 
                 {item.children.length > 0 ? (
                   <div className="row g-3 mt-1">
-                    {item.children.map((child) => (
-                      <div className="col-12" key={resolveArticleId(child)}>
-                        <StandardPreviewCard
-                          article={child}
-                          imagePath={previewImages[resolveArticleId(child)]}
-                        />
-                      </div>
-                    ))}
+                    {item.children.map((child) => {
+                      const ChildCardView = resolveCardView(
+                        resolveArticleSkinType(child.type),
+                        child.skin?.name,
+                      )
+
+                      return (
+                        <div className="col-12" key={resolveArticleId(child)}>
+                          <ChildCardView
+                            article={child}
+                            imagePath={previewImages[resolveArticleId(child)]}
+                          />
+                        </div>
+                      )
+                    })}
                   </div>
                 ) : null}
               </section>
-            ),
-          )}
+            )
+          })}
         </div>
       ) : null}
 
@@ -190,90 +207,51 @@ export function HomePage() {
 
       {contentItems && contentItems.length > 0 ? (
         <div className="d-grid gap-4">
-          {contentItems.map((item) =>
-            item.kind === 'page' ? (
-              <div className="row g-4" key={resolveArticleId(item.article)}>
-                {heroImages[resolveArticleId(item.article)] ? (
-                  <div className="col-12 col-md-5 col-lg-4">
-                    <PreviewLink article={item.article} className="public-content__image-trigger">
-                      <img
-                        src={heroImages[resolveArticleId(item.article)]}
-                        alt={item.article.title}
-                        className="public-content__image rounded"
-                      />
-                    </PreviewLink>
-                  </div>
-                ) : null}
+          {contentItems.map((item) => {
+            const DetailView = resolveDetailView(
+              resolveArticleSkinType(item.article.type),
+              item.article.skin?.name,
+            )
 
-                <div
-                  className={
-                    heroImages[resolveArticleId(item.article)] ? 'col-12 col-md-7 col-lg-8' : 'col-12'
-                  }
-                >
-                  <div className="public-card p-4 p-lg-5">
-                    <PreviewLink
-                      article={item.article}
-                      className="public-preview__title h5 d-block mb-3 text-decoration-none"
-                    >
-                      {item.article.title}
-                    </PreviewLink>
+            const body = DetailView ? (
+              <DetailView
+                article={item.article}
+                mainImagePath={heroImages[resolveArticleId(item.article)]}
+                showPreview={false}
+                showTitle
+              />
+            ) : null
 
-                    {item.article.content ? (
-                      <div dangerouslySetInnerHTML={{ __html: item.article.content }} />
-                    ) : null}
-                  </div>
-                </div>
-              </div>
-            ) : (
+            if (item.kind === 'page') {
+              return <div key={resolveArticleId(item.article)}>{body}</div>
+            }
+
+            return (
               <section key={resolveArticleId(item.article)}>
-                <div className="row g-4">
-                  {heroImages[resolveArticleId(item.article)] ? (
-                    <div className="col-12 col-md-5 col-lg-4">
-                      <PreviewLink article={item.article} className="public-content__image-trigger">
-                        <img
-                          src={heroImages[resolveArticleId(item.article)]}
-                          alt={item.article.title}
-                          className="public-content__image rounded"
-                        />
-                      </PreviewLink>
-                    </div>
-                  ) : null}
-
-                  <div
-                    className={
-                      heroImages[resolveArticleId(item.article)] ? 'col-12 col-md-7 col-lg-8' : 'col-12'
-                    }
-                  >
-                    <div className="public-card p-4 p-lg-5">
-                      <PreviewLink
-                        article={item.article}
-                        className="public-preview__title h5 d-block mb-3 text-decoration-none"
-                      >
-                        {item.article.title}
-                      </PreviewLink>
-
-                      {item.article.content ? (
-                        <div dangerouslySetInnerHTML={{ __html: item.article.content }} />
-                      ) : null}
-                    </div>
-                  </div>
-                </div>
+                {body}
 
                 {item.children.length > 0 ? (
                   <div className="row g-3 mt-4">
-                    {item.children.map((child) => (
-                      <div className="col-12" key={resolveArticleId(child)}>
-                        <StandardPreviewCard
-                          article={child}
-                          imagePath={previewImages[resolveArticleId(child)]}
-                        />
-                      </div>
-                    ))}
+                    {item.children.map((child) => {
+                      const ChildCardView = resolveCardView(
+                        resolveArticleSkinType(child.type),
+                        child.skin?.name,
+                      )
+
+                      return (
+                        <div className="col-12" key={resolveArticleId(child)}>
+                          <ChildCardView
+                            article={child}
+                            imagePath={previewImages[resolveArticleId(child)]}
+                          />
+                        </div>
+                      )
+                    })}
                   </div>
                 ) : null}
               </section>
-            ),
-          )}
+            )
+          })}
         </div>
       ) : null}
     </>

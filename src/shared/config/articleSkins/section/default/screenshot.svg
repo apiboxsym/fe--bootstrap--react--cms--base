@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200">
+  <rect width="320" height="200" fill="#eef1ee"/>
+  <rect x="16" y="16" width="110" height="168" rx="8" fill="#c9d3c9"/>
+  <rect x="140" y="16" width="164" height="24" rx="4" fill="#8a978a"/>
+  <rect x="140" y="52" width="164" height="12" rx="3" fill="#c9d3c9"/>
+  <rect x="140" y="70" width="164" height="12" rx="3" fill="#c9d3c9"/>
+  <rect x="140" y="88" width="120" height="12" rx="3" fill="#c9d3c9"/>
+  <text x="160" y="180" font-family="sans-serif" font-size="14" fill="#5c665c">Section — Default</text>
+</svg>

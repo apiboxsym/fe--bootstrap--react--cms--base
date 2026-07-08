@@ -276,3 +276,12 @@
   height: auto;
   object-fit: cover;
 }
+
+.public-news__date {
+  display: block;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--app-muted);
+}

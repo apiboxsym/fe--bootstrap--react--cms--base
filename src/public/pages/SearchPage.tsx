@@ -15,7 +15,7 @@ import {
   resolveArticleId,
 } from '../features/articles/publicMenuHelpers'
 import { LoadingModal } from '../components/LoadingModal'
-import { StandardPreviewCard } from '../components/StandardPreviewCard'
+import { resolveArticleSkinType, resolveCardView } from '../skins/registry'
 import type { PublicLayoutOutletContext } from '../components/PublicLayout'
 import { getShowPageLoadingModal } from '../../shared/config/siteSettings'
 
@@ -185,9 +185,10 @@ export function SearchPage() {
         <div className="d-grid gap-3">
           {state.results.map((article) => {
             const { text, titleHtml } = buildSearchHighlights(article, state.query)
+            const CardView = resolveCardView(resolveArticleSkinType(article.type), article.skin?.name)
 
             return (
-              <StandardPreviewCard
+              <CardView
                 key={resolveArticleId(article)}
                 article={article}
                 imagePath={previewImages[resolveArticleId(article)]}

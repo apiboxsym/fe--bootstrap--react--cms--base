@@ -210,10 +210,11 @@ type HomeFlag = 'showPreviewOnHome' | 'showContentOnHome'
  * renders its title plus its own direct (first-level) children that also
  * carry the same flag, capped at `sectionChildrenLimit`. A child only ever
  * appears in the block matching its own flag — a section being flagged does
- * not pull in children that aren't flagged themselves. A flagged non-section
- * article whose parent section is also flagged is skipped at the top level
- * (it already renders inside that section's children grid) to avoid showing
- * the same article twice.
+ * not pull in children that aren't flagged themselves. A flagged article
+ * (section or not) whose parent section is also flagged is skipped at the
+ * top level (it already renders inside that section's children grid) to
+ * avoid showing the same article twice — this applies to a flagged section
+ * nested under another flagged section just as much as a flagged page.
  */
 function buildHomeFlaggedItems(
   articles: PublicArticleRecord[],
@@ -235,6 +236,11 @@ function buildHomeFlaggedItems(
   let pageCount = 0
 
   for (const article of flagged) {
+    const parentId = resolveParentId(article.parent)
+    if (parentId && flaggedSectionIds.has(parentId)) {
+      continue
+    }
+
     if (article.type === 'section') {
       const sectionId = resolveArticleId(article)
       const children = articles
@@ -243,11 +249,6 @@ function buildHomeFlaggedItems(
         .slice(0, sectionChildrenLimit)
 
       items.push({ kind: 'section', article, children })
-      continue
-    }
-
-    const parentId = resolveParentId(article.parent)
-    if (parentId && flaggedSectionIds.has(parentId)) {
       continue
     }
 

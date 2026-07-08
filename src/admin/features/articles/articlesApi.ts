@@ -33,6 +33,7 @@ export type ArticleRecord = {
   showInFooterMenu?: boolean | null
   metaTitle?: string | null
   metaDescription?: string | null
+  skin?: { name: string } | null
   publicationStatus?: number | null
   status?: number | null
   position?: number | null

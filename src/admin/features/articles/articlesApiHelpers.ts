@@ -27,6 +27,7 @@ export type ArticleUpsertPayload = {
   showInFooterMenu?: boolean
   metaTitle?: string
   metaDescription?: string
+  skin?: { name: string } | null
   publicationStatus?: number
   status?: number
   deletedAt?: string | null
@@ -170,6 +171,7 @@ export function normalizeArticleUpsertPayload(
     showInFooterMenu: payload.showInFooterMenu ?? false,
     metaTitle: normalizeOptionalText(payload.metaTitle),
     metaDescription: normalizeOptionalText(payload.metaDescription),
+    skin: payload.skin ?? null,
     publicationStatus: payload.publicationStatus,
     status: payload.status,
     deletedAt: normalizeNullableDate(payload.deletedAt ?? undefined),

@@ -44,6 +44,8 @@ export type ArticleFormState = {
   showInFooterMenu: boolean
   metaTitle: string
   metaDescription: string
+  /** Skin key (empty string = no skin set / falls back to the `default` skin). */
+  skin: string
   publicationStatus: string
   status: string
   deletedAt: string
@@ -72,6 +74,7 @@ export const emptyArticleFormState: ArticleFormState = {
   showInFooterMenu: false,
   metaTitle: '',
   metaDescription: '',
+  skin: '',
   publicationStatus: '1',
   status: '1',
   deletedAt: '',
@@ -100,6 +103,7 @@ export function createArticleFormState(article?: ArticleRecord): ArticleFormStat
     showInFooterMenu: article.showInFooterMenu ?? false,
     metaTitle: article.metaTitle ?? '',
     metaDescription: article.metaDescription ?? '',
+    skin: article.skin?.name ?? '',
     publicationStatus: String(article.publicationStatus ?? 1),
     status: String(article.status ?? 2),
     deletedAt: article.deletedAt ?? '',
@@ -141,6 +145,7 @@ export function toArticleUpsertPayload(
     showInFooterMenu: form.showInFooterMenu,
     metaTitle: form.metaTitle,
     metaDescription: form.metaDescription,
+    skin: form.skin.trim() ? { name: form.skin.trim() } : null,
     publicationStatus: Number(form.publicationStatus),
     status: Number(form.status),
     deletedAt: form.deletedAt,

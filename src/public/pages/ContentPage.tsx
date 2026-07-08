@@ -19,7 +19,7 @@ import {
   resolveArticleId,
 } from '../features/articles/publicMenuHelpers'
 import { LoadingModal } from '../components/LoadingModal'
-import { StandardPreviewCard } from '../components/StandardPreviewCard'
+import { resolveArticleSkinType, resolveCardView, resolveDetailView } from '../skins/registry'
 import type { PublicLayoutOutletContext } from '../components/PublicLayout'
 import { setMetaDescription } from '../utils/pageMeta'
 import { getShowPageLoadingModal, getShowPagePreview } from '../../shared/config/siteSettings'
@@ -196,7 +196,10 @@ export function ContentPage() {
 
   const { article } = state
   const isSection = article.type === 'section'
-  const showPreview = !isSection && getShowPagePreview() && Boolean(article.preview)
+  const showPreview = isSection
+    ? Boolean(article.preview)
+    : getShowPagePreview() && Boolean(article.preview)
+  const DetailView = resolveDetailView(resolveArticleSkinType(article.type), article.skin?.name)
 
   const mainImagePath = pickMainImagePath(images)
   const galleryIndex = mainImagePath
@@ -205,63 +208,33 @@ export function ContentPage() {
 
   return (
     <>
-      <div className="row g-4">
-        {mainImagePath ? (
-          <div className="col-12 col-md-5 col-lg-4">
-            <button
-              type="button"
-              className="public-content__image-trigger"
-              onClick={() => setGalleryOpen(true)}
-            >
-              <img src={mainImagePath} alt={article.title} className="public-content__image rounded" />
-            </button>
-          </div>
-        ) : null}
-
-        <div className={mainImagePath ? 'col-12 col-md-7 col-lg-8' : 'col-12'}>
-          {isSection ? (
-            article.preview || article.content ? (
-              <div className="public-card p-4 p-lg-5">
-                {article.preview ? (
-                  <div
-                    className="public-preview__text mb-3"
-                    dangerouslySetInnerHTML={{ __html: article.preview }}
-                  />
-                ) : null}
-
-                {article.content ? (
-                  <div dangerouslySetInnerHTML={{ __html: article.content }} />
-                ) : null}
-              </div>
-            ) : null
-          ) : showPreview || article.content ? (
-            <div className="public-card p-4 p-lg-5">
-              {showPreview ? (
-                <div
-                  className="public-preview__text mb-3"
-                  dangerouslySetInnerHTML={{ __html: article.preview as string }}
-                />
-              ) : null}
-
-              {article.content ? (
-                <div dangerouslySetInnerHTML={{ __html: article.content }} />
-              ) : null}
-            </div>
-          ) : null}
-        </div>
-      </div>
+      {DetailView ? (
+        <DetailView
+          article={article}
+          mainImagePath={mainImagePath}
+          onImageClick={mainImagePath ? () => setGalleryOpen(true) : undefined}
+          showPreview={showPreview}
+        />
+      ) : null}
 
       {isSection ? (
         <>
           {sectionChildren && sectionChildren.children.length > 0 ? (
             <div className="d-grid gap-3">
-              {sectionChildren.children.map((child) => (
-                <StandardPreviewCard
-                  key={resolveArticleId(child)}
-                  article={child}
-                  imagePath={sectionChildren.childImages[resolveArticleId(child)]}
-                />
-              ))}
+              {sectionChildren.children.map((child) => {
+                const ChildCardView = resolveCardView(
+                  resolveArticleSkinType(child.type),
+                  child.skin?.name,
+                )
+
+                return (
+                  <ChildCardView
+                    key={resolveArticleId(child)}
+                    article={child}
+                    imagePath={sectionChildren.childImages[resolveArticleId(child)]}
+                  />
+                )
+              })}
             </div>
           ) : null}
 

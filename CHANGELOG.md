@@ -1,3 +1,45 @@
+2026-07-08 15:07 EEST
+## Fix: Flagged Section Nested Under Another Flagged Section Showed Twice On Home
+
+- Real bug (not skin-related, but surfaced by testing the new skins with a "news" section containing a "cars" child section): `buildHomeFlaggedItems` (`publicMenuHelpers.ts`) only skipped a flagged **non-section** article at the top level when its own parent section was also flagged — the same check was never applied to a flagged **section**. A flagged section nested under another flagged section (e.g. `news` → `cars`, both `showPreviewOnHome=true`) therefore rendered twice: once correctly nested inside `news`'s children grid, and once again as its own standalone top-level section header above everything else on the home page.
+- Fixed by moving the "skip if parent is a flagged section" check before the section/page branch, so it applies uniformly regardless of the flagged article's own type.
+- Added `tests/public-menu-helpers.test.ts`: `buildHomePreviewItems skips a flagged section at the top level when its own parent section is also flagged`, covering the exact `news`/`cars`/`bmw` three-level shape that surfaced the bug.
+- Verified `tsc -b`, lint, all 90 tests, and live in a headless browser against the real backend data (`news` → `cars` → `bmw`): "cars" now appears exactly once, correctly nested under "news".
+
+2026-07-08 13:56 EEST
+## News Skin: Hide The Whole Card When `preview` Or `content` Is Missing
+
+- Extended the previous date-gating rule: for the `news` skin, if either `preview` or `content` is empty, the entire `public-card` block is now omitted, not just the date. `NewsDetailView`'s body card (date/title/preview/content) and `NewsCardView`'s whole card (image/date/title/text/"more...") both return nothing in that case — a `news`-skinned article with incomplete content simply doesn't appear in listings (home preview, section children, search results) rather than showing a partial/broken-looking card.
+- `NewsDetailView`'s image column is unaffected — it still renders even when the body card is hidden, matching the request's specific scope ("не выводить div public-card", not the image).
+- Verified `tsc -b`, lint, all 89 tests, and both builds pass. Verified live in a headless browser across all four `preview`/`content` combinations, on both surfaces (the article's own detail page and its card rendering as a section child) — the card/block renders only when both fields are present, matching the request exactly.
+
+2026-07-08 13:47 EEST
+## News Skin: Only Show The Date When Both `preview` And `content` Are Filled In
+
+- Refined the `news` skin (`NewsCardView.tsx`/`NewsDetailView.tsx`): the `publishedAt` date now only renders when the article's `preview` **and** `content` fields are both non-empty — an article missing either one shows no date at all, rather than a date next to a half-empty body.
+- `NewsDetailView`'s `hasBody` gate reverted to the same formula as `DefaultDetailView` (`showTitle || showPreview || Boolean(article.content)`) since the date-presence special case is no longer needed — the date can now only appear when `article.content` is already truthy, which already satisfies `hasBody`.
+- Verified `tsc -b`, lint, all 89 tests, and both builds pass. Verified live in a headless browser across all four combinations of `preview`/`content` being empty vs. filled — the date shows only when both are present, matching the request exactly.
+
+2026-07-08 12:35 EEST
+## New "News" Article Skin — Adds A `publishedAt` Date Before The Title
+
+- Added a second skin, `news`, to every catalog (`page`, `section`, `external_url`, per the confirmed scope) — same layout as `default`, plus the article's `publishedAt` date rendered right before the title, everywhere the article is displayed (its own detail page, cards).
+- `src/public/skins/shared/formatPublishedDate.ts`: formats `publishedAt` via `Intl.DateTimeFormat` (`"March 15, 2026"` style), returns `undefined` for a missing/unparsable date so callers can omit the date line entirely rather than rendering something broken.
+- `src/public/skins/shared/NewsCardView.tsx`/`NewsDetailView.tsx`: same markup as `Default*View`, with a `.public-news__date` line (small, uppercase, muted) inserted before the title. In `NewsDetailView`, the date shows whenever available even when `showTitle` is false (e.g. on the article's own `ContentPage`, where the title itself is the shared page `<h1>` rather than rendered inside the card) — the date is the whole point of the skin, so it shouldn't disappear just because there's no title element in that context.
+- Catalog metadata (`src/shared/config/articleSkins.ts`) and `src/public/skins/registry.ts` both gained a `news` entry per type, alongside `default`.
+- Verified `tsc -b`, lint, and all 89 tests pass; both builds succeed. Verified live in a headless browser: the admin picker's "News" card selects and round-trips `skin: {"name":"news"}` through the save payload; with a mocked article carrying `skin.name = "news"` and a `publishedAt`, both the article's own detail page and its card rendering (as a section child) show the formatted date immediately before/above the title, no console errors.
+
+2026-07-08 12:21 EEST
+## Article Skins — Selectable Per-Article Layout Variants
+
+- Backend added `Article.skin` (confirmed live via `docs.jsonld`: `readable`/`writeable`/optional, arbitrary JSON) — stores `{ name: string } | null`, a bare skin-key identifier.
+- Full design in `tasks/article-skins-spec.md`. Two swappable "surfaces" per skin, matching how the public app actually renders an article: `DetailView` (full body — an article's own detail page, and the home page's `showContentOnHome` block, which duplicated the same markup inline) and `CardView` (the compact listing card, formerly `StandardPreviewCard` — used on the home page's preview block, a section's children list, and search results). `external_url` articles only get a `CardView` catalog (they never have a detail page).
+- New `src/public/skins/` catalog: one directory per article type (`section`/`page`/`external_url`), each with a `default` skin entry — extracted verbatim from the previous hardcoded markup, so existing articles (no `skin` set) render pixel-identical to before. `src/public/skins/registry.ts` resolves `DetailView`/`CardView` by `(type, skin?.name)`, falling back to `default` for anything unset or unrecognized. Shared plumbing (`PreviewLink`, the two `Default*View` implementations) factored out so `page`/`section`'s default skin isn't duplicated.
+- Skin catalog *metadata* (key/label/screenshot) lives in `src/shared/config/articleSkins.ts` instead of under `src/public/skins/`, specifically so the `admin` app's picker can read it without crossing the `admin`/`public` import boundary — only the metadata and screenshot assets are shared; the actual `DetailView`/`CardView` React components stay `public`-only.
+- `ContentPage.tsx`, `HomePage.tsx`, and `SearchPage.tsx` now resolve every article/child/result's own `DetailView`/`CardView` through the registry instead of a single hardcoded layout — each article's own `skin` governs its own rendering everywhere it appears, per the "everywhere the article is displayed" scope decision. The home page's preview-block "section as a group header" row (image + title + preview, no card chrome) stays unskinned/shared, same as breadcrumbs and children pagination — it's navigational chrome, not a rendering of "how this article displays."
+- Admin: `ArticleFormState` gained a `skin` field; new `SkinPickerModal.tsx` (Bootstrap-native, mirrors `FeedbackModal`/`SavingModal`) opened from `ArticleEditorPage.tsx` shows the current type's catalog as a screenshot grid, editable both on create and on edit.
+- Verified `tsc -b`, lint, and all 89 tests pass; both `build:public`/`build:admin` succeed. Verified live in a headless browser: admin picker opens, lists the `Default` skin with its screenshot, selecting it round-trips `skin: null` (default) through the save `PATCH`; public home page, a `page` detail page, a `section` detail page, and search results all render with no console errors and no visual difference from before the refactor.
+
 2026-07-08 09:49 EEST
 ## Site Settings Migrated From Static `settings.json` To Backend `GET /api/site_settings`
 

@@ -88,6 +88,7 @@ test('normalizeArticleUpsertPayload keeps slug empty for backend generation', ()
     showInFooterMenu: false,
     metaTitle: undefined,
     metaDescription: undefined,
+    skin: null,
     publicationStatus: undefined,
     status: undefined,
     deletedAt: null,

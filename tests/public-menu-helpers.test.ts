@@ -477,6 +477,33 @@ test('buildHomePreviewItems excludes a section child that does not carry the fla
   )
 })
 
+test('buildHomePreviewItems skips a flagged section at the top level when its own parent section is also flagged', () => {
+  const articles = [
+    buildArticle('news', { type: 'section', showPreviewOnHome: true }),
+    buildArticle('cars', {
+      type: 'section',
+      parent: '/api/articles/news',
+      position: 1,
+      showPreviewOnHome: true,
+    }),
+    buildArticle('bmw', {
+      parent: '/api/articles/cars',
+      position: 1,
+      showPreviewOnHome: false,
+    }),
+  ]
+
+  const items = buildHomePreviewItems(articles, 5, 5)
+
+  assert.equal(items.length, 1)
+  assert.equal(items[0].article.id, 'news')
+  assert.equal(items[0].kind, 'section')
+  assert.deepEqual(
+    items[0].kind === 'section' ? items[0].children.map((child) => child.id) : [],
+    ['cars'],
+  )
+})
+
 test('buildHomeContentItems only includes showContentOnHome articles, independent of showPreviewOnHome', () => {
   const articles = [
     buildArticle('a', { showContentOnHome: true, showPreviewOnHome: false, position: 1 }),
