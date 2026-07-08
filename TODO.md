@@ -130,6 +130,10 @@ Status: implemented per `tasks/articles-grid-status-position-spec.md` — see th
 Description: filter the grid by `publishedAt` between two dates, via the backend's `publishedAt[after]`/`publishedAt[before]` filter.
 Status: implemented — see the `2026-07-08 21:24 EEST` changelog entry. `tasks/backend-recommendations-articles-published-filter.md` has the full backend confirmation history.
 
+34. Introduce Playwright for real-browser E2E smoke tests. (Done)
+Description: formalize the ad-hoc Playwright verification scripts used throughout this session's manual QA into a permanent `tests-e2e/` suite, runnable via `npm run test:e2e` (plus `:ui`/`:headed` variants for interactive/visible-browser runs). Covers public site (home, search) and admin (articles grid — Position column removed/status names/Published filter/bulk actions modal, JSON editor, site settings protection, article skin auto-assign).
+Status: implemented. Added `@playwright/test` devDependency + `playwright.config.ts` (auto-starts both dev servers, reuses already-running ones; backend must already be running separately). `tests-e2e/helpers/adminAuth.ts` bypasses admin login (no real JWT available); `tests-e2e/helpers/seedData.ts` looks up real backend articles by slug instead of hardcoding IDs, so tests skip cleanly if seed data is missing rather than failing opaquely. 6 spec files, 13 tests total, all passing twice in a row (checked for flakiness). Documented in `CLAUDE.md`.
+
 ## Open Questions
 
 1. Confirm deployment strategy.

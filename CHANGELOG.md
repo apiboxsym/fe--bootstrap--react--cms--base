@@ -1,3 +1,29 @@
+2026-07-08 23:40 EEST
+## Introduced Playwright: Full Write-Path E2E Track (`tests-e2e-full/`)
+
+- New second Playwright track alongside the existing dev-pointed smoke suite (kept as-is — see `tasks/answeres.md` for the backend's rationale for two tracks over a full migration). Targets an isolated backend: the sibling repo's `APP_ENV=test` (`apiboxsym_test` DB, never `dev`) started directly by `playwright.full.config.ts`'s `webServer` on port 8001, plus `public`/`admin` dev servers on 5175/5176 pointed at it via `VITE_BACKEND_PORT`.
+- `tests-e2e-full/globalSetup.ts` drops/recreates/migrates `apiboxsym_test` from scratch every run, then sanity-checks the migration-seeded `site_settings` (`title: "site"`) record both apps block on at bootstrap — the migrations already insert it, so `globalSetup` doesn't (a second `POST` 422s on the entity's unique `title`). Deliberately does not pre-seed articles; each spec creates its own hierarchy.
+- Found and fixed a real backend-environment bug while making the very first real login work: PHP's built-in server (`php -S`) does not expose the shell's `APP_ENV` env var in `$_SERVER`/`$_ENV` per request (only `getenv()` sees it), so Symfony's Dotenv silently fell back to `.env`'s default `APP_ENV=dev`, loading `.env.local` (dev secrets) instead of `.env.test` — `admin@example.com`/`admin` failed to authenticate as a result. Fixed by adding `-d variables_order=EGPCS` to the backend's `webServer` command in `playwright.full.config.ts`.
+- No Alice fixtures anywhere in this track — all seeding (global and per-spec) goes through the real, authenticated API, so `ArticleStateProcessor`/`ArticleHierarchyRecalculator` run normally and `parentChain`/`level`/`isRoot` are always correctly computed. This was the one open gap identified in the backend's original test-environment recommendations doc, and it's fully resolved by this approach — no backend changes were needed.
+- `tests-e2e-full/helpers/adminLogin.ts` does a real `POST /admin/login` (test-env creds) per file rather than sharing one token for the whole run, since the JWT has no `token_ttl` override (Lexik's ~1hr default).
+- Two spec files: `admin-article-write.spec.ts` (real section creation round-trip through the UI) and `admin-skin-autoassign-write.spec.ts` (the motivating case — skin auto-assign against a real, API-persisted `parentChain`, both the matching and fallback-to-default paths).
+- New `npm run test:e2e:full` / `:ui` / `:headed` scripts. Documented in `README.md` and `CLAUDE.md` alongside the existing E2E section.
+
+2026-07-08 22:17 EEST
+## README: Documented Test Commands
+
+- `README.md`'s `Commands` list was missing `npm test` entirely. Added it, plus a new `## Testing` section covering both layers: unit tests (`tests/`, plain Node, pure logic only) and the new Playwright E2E suite (`tests-e2e/`) — commands, the requirement that the backend must already be running, the one-time `npx playwright install chromium`, and the admin-login-bypass/seed-lookup-by-slug caveats.
+
+2026-07-08 22:11 EEST
+## Introduced Playwright: Real-Browser E2E Smoke Test Suite
+
+- Added `@playwright/test` as a devDependency (chromium browser binary installed, already had cached system deps from ad-hoc use earlier this session — no `sudo`/`--with-deps` needed). New `npm run test:e2e` (headless), `test:e2e:ui` (interactive time-travel UI), `test:e2e:headed` (visible browser window) — the latter two are meant to be run by the user locally, since headed browsers aren't observable from this session's sandboxed shell.
+- `playwright.config.ts`: `webServer` starts both `dev:public` (5173) and `dev:admin` (5174), `reuseExistingServer: true` so an already-running dev server (e.g. from manual QA) is left alone rather than conflicting. The backend (`http://127.0.0.1:8000`) is **not** started by Playwright — tests read real data from it, so it must already be running.
+- `tests-e2e/helpers/adminAuth.ts` (`mockAdminAuth`) formalizes the admin-login-bypass pattern used ad-hoc throughout this session's manual verification (fake `GET /admin/me` + stripped `Authorization` header on `/api/**` so anonymous-readable backend reads succeed for real; writes need a per-test `page.route` mock). `tests-e2e/helpers/seedData.ts` (`findArticleBySlug`) resolves real backend article IDs by slug at test time instead of hardcoding UUIDs, since IDs aren't stable across a backend reset — dependent tests `test.skip()` with a clear message if the seed article is missing.
+- 6 spec files / 13 tests: `public-home`, `public-search`, `admin-articles-grid` (no `Position` column, status names, `Published` range filter, bulk Actions modal + Bootstrap confirm), `admin-json-editor` (expand/edit/save round trip, delete confirm), `admin-site-settings` (protected `site` record), `admin-article-skin-autoassign` (matching vs. non-matching ancestor).
+- Fixed one real flaky-test bug found during setup: `page.waitForLoadState('networkidle')` right after triggering a debounced filter refetch can resolve before React's state update even starts the request — swapped for `page.waitForResponse(...)` matching the specific query param, which is deterministic. Documented this gotcha in `CLAUDE.md`.
+- Verified: all 13 tests pass, twice in a row (checked for flakiness), existing 135 unit tests and lint unaffected. `CLAUDE.md` updated with an "E2E tests" section explaining the setup and gotchas for future sessions.
+
 2026-07-08 21:50 EEST
 ## Login Page: Removed The Backend Auth Contract Helper Text
 
