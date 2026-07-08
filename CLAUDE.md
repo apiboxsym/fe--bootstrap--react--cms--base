@@ -36,11 +36,35 @@ npm run preview:public
 npm run preview:admin
 npm run lint         # oxlint
 npm test             # node --experimental-strip-types --test tests/**/*.test.ts
+npm run test:e2e         # playwright test (headless)
+npm run test:e2e:ui      # playwright test --ui (interactive, watch/debug)
+npm run test:e2e:headed  # playwright test --headed (visible browser window)
+npm run test:e2e:full         # playwright test --config=playwright.full.config.ts (headless, isolated test-env backend)
+npm run test:e2e:full:ui      # same, --ui
+npm run test:e2e:full:headed  # same, --headed
 ```
 
 To run a single test file: `node --experimental-strip-types --test tests/article-api-helpers.test.ts`
 
-There is no framework-level test runner (Vitest/Jest) — tests are plain Node `test`/`assert` files under `tests/`, run directly against `.ts` sources via `--experimental-strip-types`.
+There is no framework-level unit test runner (Vitest/Jest) — unit tests are plain Node `test`/`assert` files under `tests/`, run directly against `.ts` sources via `--experimental-strip-types`, and only ever exercise pure logic (no React rendering, no browser).
+
+### E2E tests (`tests-e2e/`, Playwright)
+
+Real-browser smoke tests against the actual dev servers, using `@playwright/test`. `playwright.config.ts` starts both `dev:public` (port 5173) and `dev:admin` (port 5174) automatically (`reuseExistingServer: true`, so an already-running dev server is left alone) — **the backend at `http://127.0.0.1:8000` is not started by Playwright and must already be running**, since these tests read real data from it rather than a fixture/seed database.
+
+- `tests-e2e/helpers/adminAuth.ts` — `mockAdminAuth(page)` bypasses the admin login flow (no real admin JWT is available in this environment): fakes `GET /admin/me` and strips the `Authorization` header from outgoing `/api/**` requests so reads hit the backend anonymously. This means only **reads** succeed for real against the live backend; a test asserting on a **write** (`POST`/`PATCH`/`DELETE`) must add its own `page.route` to intercept and fulfill that request — see `tests-e2e/admin-json-editor.spec.ts` for the pattern.
+- `tests-e2e/helpers/seedData.ts` — `findArticleBySlug(request, slug)` looks up a real backend article by slug at test time rather than hardcoding IDs (not stable across a backend reset); tests `test.skip()` with a clear message if the expected seed article is missing instead of failing opaquely.
+- Prefer `page.waitForResponse(...)` over `page.waitForLoadState('networkidle')` when asserting on the result of a filter/search that triggers a debounced refetch — `networkidle` can resolve before React's state update even starts the request, causing flaky false failures (hit this once during initial setup).
+
+### Full write-path E2E tests (`tests-e2e-full/`, Playwright)
+
+A second, heavier Playwright track for real write round-trips (real login, real `POST`/`PATCH`/`DELETE`), kept separate from the dev-pointed smoke suite above rather than replacing it — see `tasks/answeres.md` for the backend's rationale for keeping both. Uses its own config, `playwright.full.config.ts`.
+
+- Targets an **isolated backend**, not `dev`: the sibling repo `../apiboxsym--be-monolit-cms` run with `APP_ENV=test` (its own `apiboxsym_test` DB, via Doctrine's `dbname_suffix`) on port 8001 — `playwright.full.config.ts`'s `webServer` starts it directly (`php -S 127.0.0.1:8001 -t public public/index.php`, `cwd` pointed at that repo). `public`/`admin` dev servers run on ports 5175/5176 with `VITE_BACKEND_PORT=8001` so `getAppEnv()` derives the right backend origin with no explicit `VITE_CMS_API_BASE_URL`.
+- `tests-e2e-full/globalSetup.ts` resets the test DB from scratch every run (`doctrine:database:drop --env=test` → `create` → `migrate`, always `--env=test`, never touches `dev`), then sanity-checks that the migration-seeded `site_settings` record (`title: "site"`, inserted by data migration `Version20260708160100`) is present — both apps block on this record at bootstrap, and it already covers all 8 required groups, so `globalSetup` does not (and must not) create another one itself: `title` is unique, and POSTing a second `"site"` record 422s. Deliberately does **not** seed articles: each spec creates whatever hierarchy it needs directly, since it's cheap and keeps specs self-contained.
+- No Alice/`hautelook-alice-bundle` fixtures anywhere in this track — seeding always goes through the real, authenticated API so `ArticleStateProcessor`/`ArticleHierarchyRecalculator` run normally (`parentChain`/`level`/`isRoot` end up correctly computed, unlike a fixture-based seed, which was the one open gap in the backend's original test-environment recommendations).
+- `tests-e2e-full/helpers/adminLogin.ts` — `loginAsAdmin(request)` does a real `POST /admin/login` (`admin@example.com`/`admin`, from the backend's `.env.test`) and returns the JWT; `primeAdminSession(page, token)` / `loginAndPrimeAdminSession(page, request)` write it into `localStorage` before navigation. Call this **per file**, not once globally — the JWT has no `token_ttl` override in `lexik_jwt_authentication.yaml`, so it expires after Lexik's ~1hr default.
+- Runs with `fullyParallel: false` / `workers: 1` (unlike the smoke config) — tests share one mutable DB and actually write to it, so this track favors reliability over wall-clock time.
 
 ## Architecture
 

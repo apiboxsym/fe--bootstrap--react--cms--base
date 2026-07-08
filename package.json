@@ -13,7 +13,13 @@
     "preview:public": "vite preview --outDir dist/public",
     "preview:admin": "vite preview --outDir dist/admin",
     "lint": "oxlint",
-    "test": "node --experimental-strip-types --test tests/**/*.test.ts"
+    "test": "node --experimental-strip-types --test tests/**/*.test.ts",
+    "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui",
+    "test:e2e:headed": "playwright test --headed",
+    "test:e2e:full": "playwright test --config=playwright.full.config.ts",
+    "test:e2e:full:ui": "playwright test --config=playwright.full.config.ts --ui",
+    "test:e2e:full:headed": "playwright test --config=playwright.full.config.ts --headed"
   },
   "dependencies": {
     "@tiptap/react": "^3.8.0",
@@ -26,6 +32,7 @@
     "yet-another-react-lightbox": "^3.32.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.61.1",
     "@types/node": "^24.13.2",
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",

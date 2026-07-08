@@ -64,7 +64,63 @@ npm run build
 npm run build:public
 npm run build:admin
 npm run lint
+npm test
 ```
+
+## Testing
+
+Two separate test layers:
+
+### Unit tests (`tests/`)
+
+```bash
+npm test
+```
+
+Plain Node `test`/`assert` files (`node --experimental-strip-types --test tests/**/*.test.ts`) — no framework, no browser. They only exercise pure logic (URL builders, payload validators, form-state helpers, etc.), not React rendering.
+
+Run a single file:
+
+```bash
+node --experimental-strip-types --test tests/article-api-helpers.test.ts
+```
+
+### E2E tests (`tests-e2e/`, Playwright)
+
+```bash
+npm run test:e2e          # headless
+npm run test:e2e:ui       # interactive, time-travel debugging
+npm run test:e2e:headed   # visible browser window
+```
+
+Real-browser smoke tests against the actual dev servers. `playwright.config.ts` starts `dev:public`/`dev:admin` automatically if they aren't already running.
+
+Requirements before running:
+
+- the backend (`http://127.0.0.1:8000` by default) must already be running — Playwright does **not** start it, and the tests read real data from it rather than a fixture database
+- run once: `npx playwright install chromium`
+
+Admin tests bypass the login screen (no real admin credentials are assumed) via `tests-e2e/helpers/adminAuth.ts` — this only fakes the session, so backend **reads** work for real but a test asserting on a **write** needs its own mocked response. Tests that depend on specific seed content look it up by slug (`tests-e2e/helpers/seedData.ts`) and skip themselves with a clear message if that content isn't present, rather than failing.
+
+### Full write-path E2E tests (`tests-e2e-full/`, Playwright)
+
+```bash
+npm run test:e2e:full          # headless
+npm run test:e2e:full:ui       # interactive, time-travel debugging
+npm run test:e2e:full:headed   # visible browser window
+```
+
+A second, heavier Playwright track for real write round-trips, kept separate from the dev-pointed smoke suite above. `playwright.full.config.ts` starts its own isolated stack: the backend in `APP_ENV=test` (`apiboxsym_test` DB) on port 8001, plus `public`/`admin` dev servers on ports 5175/5176 pointed at it — nothing here touches the shared `dev` database or its port.
+
+Requirements before running:
+
+- the sibling backend repo must exist as a sibling directory: `../apiboxsym--be-monolit-cms`, with `apiboxsym_test` already created once (`php bin/console doctrine:database:create --env=test`) and JWT keys present (shared with `dev`)
+- `php` (used to launch the backend via its built-in server) must be on `PATH`
+- run once: `npx playwright install chromium`
+
+Before every run, `tests-e2e-full/globalSetup.ts` drops, recreates, and migrates `apiboxsym_test` from scratch (always scoped to `--env=test`, never `dev`) — the migrations themselves seed the one `site_settings` record (`title: "site"`) both apps require to boot, so `globalSetup` only sanity-checks it's there rather than creating it again (the entity's `title` is unique). This gives every run a guaranteed-clean, real backend-processed slate — no Alice fixtures, so hierarchy fields (`parentChain`/`level`/`isRoot`) are always correctly computed by `ArticleHierarchyRecalculator`, unlike a fixture-based seed would produce.
+
+Tests log in for real per-file via `tests-e2e-full/helpers/adminLogin.ts` rather than sharing one token for the whole run — the JWT is short-lived (~1hr, Lexik's default). Specs create whatever articles/settings they need directly through the real API or UI; there is no shared fixture dataset to keep in sync.
 
 ## Current Scope
 
