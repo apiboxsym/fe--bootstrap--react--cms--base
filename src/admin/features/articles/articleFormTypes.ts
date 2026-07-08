@@ -27,6 +27,12 @@ function resolveParentId(parent: ArticleRecord['parent']): string {
   return parent.id ?? parseParentIdFromIri(parent['@id']) ?? ''
 }
 
+export const articleStatusOptions = [
+  { value: '1', label: 'New' },
+  { value: '2', label: 'Active' },
+  { value: '3', label: 'In review' },
+]
+
 export type ArticleFormState = {
   articleIri?: string
   title: string

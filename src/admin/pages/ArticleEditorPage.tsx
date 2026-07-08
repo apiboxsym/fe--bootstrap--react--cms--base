@@ -25,6 +25,7 @@ import type { MediaItem } from '../components/media/mediaTypes'
 import { getImagePresets } from '../../shared/config/settings'
 import { getArticleSkinMeta } from '../../shared/config/articleSkins'
 import {
+  articleStatusOptions,
   buildRestoreFormState,
   buildSoftDeleteFormState,
   createArticleFormState,
@@ -43,12 +44,6 @@ import {
 import { readStoredArticlesGridContext } from '../features/articles/articlesGridStorage'
 
 const articleImagePresets = getImagePresets('article')
-
-const articleStatusOptions = [
-  { value: '1', label: 'New' },
-  { value: '2', label: 'Active' },
-  { value: '3', label: 'In review' },
-]
 
 const articleTypeLabels: Record<'page' | 'section' | 'external_url', string> = {
   page: 'Page',

@@ -1,3 +1,13 @@
+2026-07-08 21:24 EEST
+## Articles Grid: Published Date-Range Filter, Status Names, Bulk Status Change, Drop `Position` Column
+
+- **`Published` date-range filter** — new `Published from`/`Published to` `<input type="date">` fields, sent as `publishedAt[after]`/`publishedAt[before]` (the backend added this filter — see the now-resolved `tasks/backend-recommendations-articles-published-filter.md`). `articlesApiHelpers.ts` gained `toInclusiveEndOfDay` — a bare `YYYY-MM-DD` "to" date is bumped to `T23:59:59` before becoming a query param, since the backend's `[before]` is an exclusive/instant comparison and a bare date means midnight (confirmed live — without the bump, picking "July 8" as the end date would exclude everything published during July 8th itself).
+- **`Status` shown as its name**, not the raw integer — same `statusLabels` map pattern already used on `SiteSettingsPage.tsx`, applied to the `Status` grid column.
+- **`Position` table column removed** — the `Position order` listing-mode toggle and the per-row `Up`/`Down` move buttons are unchanged, only the raw numeric column in the table is gone. Table `colSpan`s (empty-state and loading rows) adjusted from 8 to 7 accordingly.
+- **Bulk status change** — a `New`/`Active`/`In review` `<select>` (no `Deleted`, matching `ArticleEditorPage.tsx`'s own Status field — deletion stays a dedicated action) + `Apply` button next to `Delete selected`, enabled only when rows are selected. Sends one `PATCH { status }` per selected row (no recursion into section children, no confirm dialog — unlike delete, a plain status change is non-destructive and trivially reversible), then shows a success notice and reloads the grid. `articleStatusOptions` (previously local to `ArticleEditorPage.tsx`) moved to `articleFormTypes.ts` so both pages import the same 3-option list instead of duplicating it.
+- Added tests for `toInclusiveEndOfDay` and `buildArticleCollectionPath`'s new `publishedAfter`/`publishedBefore` handling (4 new tests in `tests/article-api-helpers.test.ts`).
+- Verified `tsc -b`, lint, all 135 tests, and the admin build pass. Verified live against the real backend: grid header no longer shows `Position`; `Status` cells show names; filtering `Published from = 2026-07-08` correctly narrowed 7 real articles down to exactly the 3 published that day; selecting 2 rows and applying `In review` sent 2 correctly-targeted `PATCH { status: 3 }` requests. No console errors.
+
 2026-07-08 20:03 EEST
 ## Article Editor: Removed The "Article Editor" Eyebrow Label
 

@@ -9,6 +9,7 @@ import {
   sanitizeArticleCursorPath,
   type ArticleListingMode,
 } from '../features/articles/articlesApiHelpers'
+import { articleStatusOptions } from '../features/articles/articleFormTypes'
 import { getArticlesItemsPerPage } from '../../shared/config/siteSettings'
 import {
   readStoredArticlesGridContext,
@@ -35,6 +36,8 @@ const initialFilters: ArticleGridFilters = {
   title: '',
   type: '',
   status: '',
+  publishedAfter: '',
+  publishedBefore: '',
 }
 
 const listingModeOptions: Array<{ value: ArticleListingMode; label: string }> = [
@@ -56,6 +59,13 @@ const statusOptions = [
   { value: '3', label: 'In review' },
   { value: '4', label: 'Deleted' },
 ]
+
+const statusLabels: Record<number, string> = {
+  1: 'New',
+  2: 'Active',
+  3: 'In review',
+  4: 'Deleted',
+}
 
 const childTypeOptions = [
   { value: 'section', label: 'Section' },
@@ -131,6 +141,8 @@ export function ArticlesPage() {
   const [loadingMore, setLoadingMore] = useState(false)
   const [movingArticleIri, setMovingArticleIri] = useState<string>()
   const [deleting, setDeleting] = useState(false)
+  const [bulkStatus, setBulkStatus] = useState('2')
+  const [changingStatus, setChangingStatus] = useState(false)
   const [error, setError] = useState<string>()
   const [notice, setNotice] = useState<string>()
   const [nextPagePath, setNextPagePath] = useState<string>()
@@ -173,7 +185,13 @@ export function ArticlesPage() {
     setError(undefined)
 
     const loadArticles = async () => {
-      const hasActiveFilter = Boolean(filters.title.trim() || filters.type || filters.status)
+      const hasActiveFilter = Boolean(
+        filters.title.trim() ||
+          filters.type ||
+          filters.status ||
+          filters.publishedAfter ||
+          filters.publishedBefore,
+      )
 
       const collection = await articlesApi.getCollection(
         token,
@@ -183,6 +201,8 @@ export function ArticlesPage() {
           type: filters.type,
           parentId: currentParentId || undefined,
           status: filters.status,
+          publishedAfter: filters.publishedAfter,
+          publishedBefore: filters.publishedBefore,
         },
         undefined,
         listingMode,
@@ -428,6 +448,32 @@ export function ArticlesPage() {
     }
   }
 
+  async function applyBulkStatus(targetArticles: ArticleRecord[], nextStatus: string) {
+    if (!token || targetArticles.length === 0 || changingStatus) {
+      return
+    }
+
+    setChangingStatus(true)
+    setError(undefined)
+
+    try {
+      for (const article of targetArticles) {
+        await articlesApi.patch(token, article['@id'], { status: Number(nextStatus) })
+      }
+
+      setSelectedIds([])
+      setNotice(`Updated status for ${targetArticles.length} article${targetArticles.length === 1 ? '' : 's'}`)
+      setReloadNonce((current) => current + 1)
+    } catch (statusError) {
+      const message = handleApiError(statusError, 'Failed to update status for selected articles.')
+      if (message) {
+        setError(message)
+      }
+    } finally {
+      setChangingStatus(false)
+    }
+  }
+
   function handleToggleChildMenu(
     event: React.MouseEvent<HTMLButtonElement>,
     articleId: string,
@@ -578,6 +624,42 @@ export function ArticlesPage() {
               ))}
             </select>
           </div>
+
+          <div className="col-12 col-md-6 col-xl-2">
+            <label className="form-label" htmlFor="article-published-after">
+              Published from
+            </label>
+            <input
+              id="article-published-after"
+              className="form-control"
+              type="date"
+              value={filters.publishedAfter}
+              onChange={(event) =>
+                setFilters((current) => ({
+                  ...current,
+                  publishedAfter: event.target.value,
+                }))
+              }
+            />
+          </div>
+
+          <div className="col-12 col-md-6 col-xl-2">
+            <label className="form-label" htmlFor="article-published-before">
+              Published to
+            </label>
+            <input
+              id="article-published-before"
+              className="form-control"
+              type="date"
+              value={filters.publishedBefore}
+              onChange={(event) =>
+                setFilters((current) => ({
+                  ...current,
+                  publishedBefore: event.target.value,
+                }))
+              }
+            />
+          </div>
         </div>
 
         <div className="d-flex flex-wrap gap-2 align-items-center mt-3">
@@ -637,7 +719,6 @@ export function ArticlesPage() {
                 <th>Type</th>
                 <th>Parent</th>
                 <th>Status</th>
-                <th>Position</th>
                 <th>Published</th>
                 <th className="pe-4 text-end">
                   <button
@@ -650,6 +731,32 @@ export function ArticlesPage() {
                     }}
                   >
                     Refresh
+                  </button>
+                  <select
+                    className="form-select form-select-sm d-inline-block w-auto me-2"
+                    value={bulkStatus}
+                    onChange={(event) => setBulkStatus(event.target.value)}
+                    disabled={selectedIds.length === 0 || changingStatus}
+                    aria-label="New status for selected articles"
+                  >
+                    {articleStatusOptions.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    className="btn btn-sm btn-outline-secondary me-2"
+                    type="button"
+                    disabled={selectedIds.length === 0 || changingStatus || loading}
+                    onClick={() =>
+                      applyBulkStatus(
+                        articles.filter((article) => selectedIds.includes(article['@id'])),
+                        bulkStatus,
+                      )
+                    }
+                  >
+                    {changingStatus ? 'Applying...' : 'Apply'}
                   </button>
                   <button
                     className="btn btn-sm btn-outline-danger"
@@ -669,7 +776,7 @@ export function ArticlesPage() {
             <tbody>
               {articles.length === 0 && !loading ? (
                 <tr>
-                  <td className="px-4 py-4 text-secondary" colSpan={8}>
+                  <td className="px-4 py-4 text-secondary" colSpan={7}>
                     {currentParentId
                       ? 'No child articles matched the current filters.'
                       : 'No root sections matched the current filters.'}
@@ -722,8 +829,7 @@ export function ArticlesPage() {
                     <td className="small text-secondary">
                       {formatParent(article.parent)}
                     </td>
-                    <td>{article.status ?? 'Not set'}</td>
-                    <td>{article.position ?? 'Not set'}</td>
+                    <td>{statusLabels[article.status ?? 0] ?? 'Not set'}</td>
                     <td className="small text-secondary">
                       {formatDate(article.publishedAt)}
                     </td>
@@ -785,7 +891,7 @@ export function ArticlesPage() {
 
               {loading ? (
                 <tr>
-                  <td className="px-4 py-4 text-secondary" colSpan={8}>
+                  <td className="px-4 py-4 text-secondary" colSpan={7}>
                     Loading articles...
                   </td>
                 </tr>

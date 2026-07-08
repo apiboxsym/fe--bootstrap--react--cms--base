@@ -8,6 +8,7 @@ import {
   normalizeArticleUpsertPayload,
   parseArticleIdFromIri,
   sanitizeArticleCursorPath,
+  toInclusiveEndOfDay,
 } from '../src/admin/features/articles/articlesApiHelpers.ts'
 import {
   buildRestoreFormState,
@@ -46,6 +47,32 @@ test('buildArticleCollectionPath supports separate position mode', () => {
     path,
     `/articles?parentId=01977a30-0000-7000-8000-000000000008&isRoot=false&status=2&order%5Bposition%5D=asc&itemsPerPage=${getArticlesItemsPerPage()}`,
   )
+})
+
+test('toInclusiveEndOfDay bumps a bare date to the last instant of that day', () => {
+  assert.equal(toInclusiveEndOfDay('2026-07-08'), '2026-07-08T23:59:59')
+})
+
+test('toInclusiveEndOfDay leaves an already-full timestamp unchanged', () => {
+  assert.equal(toInclusiveEndOfDay('2026-07-08T10:00:00+00:00'), '2026-07-08T10:00:00+00:00')
+})
+
+test('buildArticleCollectionPath appends publishedAt[after]/[before], bumping the "before" bound to end-of-day', () => {
+  const path = buildArticleCollectionPath({
+    publishedAfter: '2026-01-01',
+    publishedBefore: '2026-07-08',
+  })
+
+  assert.equal(
+    path,
+    `/articles?publishedAt%5Bafter%5D=2026-01-01&publishedAt%5Bbefore%5D=2026-07-08T23%3A59%3A59&order%5Bid%5D=desc&itemsPerPage=${getArticlesItemsPerPage()}`,
+  )
+})
+
+test('buildArticleCollectionPath omits publishedAt params entirely when both are blank', () => {
+  const path = buildArticleCollectionPath({ publishedAfter: '', publishedBefore: '  ' })
+
+  assert.equal(path, `/articles?order%5Bid%5D=desc&itemsPerPage=${getArticlesItemsPerPage()}`)
 })
 
 test('buildArticleMovePath appends move to article iri', () => {

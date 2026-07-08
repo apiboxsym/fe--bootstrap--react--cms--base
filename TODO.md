@@ -122,6 +122,14 @@ Status: implemented per `tasks/site-settings-grid-spec.md`. Added `src/admin/fea
 Description: a `SiteSetting` record with `title: "skins"` holds a `{ [sectionSlug]: { name } }` map (e.g. `{"news": {"name": "news"}}`) as its whole `data`. When opening the create form for a new article with a parent, walk that map's top-level keys and check whether any entry in the article's effective ancestor chain (the parent's own `parentChain` plus the parent itself) has a matching `slug`; the first match's `name` pre-fills the `Skin` field. Falls back to `"default"` when nothing matches or the record/config is missing.
 Status: implemented — see the `2026-07-08 19:27 EEST` changelog entry for the full breakdown. New `src/admin/features/articles/articleSkinAutoAssign.ts` (pure, unit-tested), wired into `ArticleEditorPage.tsx`'s create-mode load effect. Corrected in a follow-up fix (`2026-07-08 19:51 EEST`): the config was originally assumed to live nested at `site.data.skins`, but it actually lives in its own separate record (`title: "skins"`, whole `data` = the map) — the lookup now targets that record instead. Verified `tsc`/lint/131 tests/admin build pass, and live against the real backend with no mocking at all: matching ancestor → resolved "News" skin, non-matching ancestor → "Default".
 
+32. Articles grid: status labels instead of raw integers, drop the `Position` column (keep the position-order mode/Up-Down buttons), bulk status change for selected rows. (Done)
+Description: `Status` column/filter show `New`/`Active`/`In review`/`Deleted` instead of `1`-`4`. The numeric `Position` table column is removed, but `Position order` listing mode and the per-row `Up`/`Down` buttons stay. A new dropdown (New/Active/In review, no Deleted — matches `ArticleEditorPage.tsx`'s own Status field) + `Apply` button next to `Delete selected` PATCHes the chosen status onto every selected row (no recursion into section children, no confirm dialog — unlike delete, this is non-destructive).
+Status: implemented per `tasks/articles-grid-status-position-spec.md` — see the `2026-07-08 21:24 EEST` changelog entry.
+
+33. Articles grid: `Published` date-range filter. (Done)
+Description: filter the grid by `publishedAt` between two dates, via the backend's `publishedAt[after]`/`publishedAt[before]` filter.
+Status: implemented — see the `2026-07-08 21:24 EEST` changelog entry. `tasks/backend-recommendations-articles-published-filter.md` has the full backend confirmation history.
+
 ## Open Questions
 
 1. Confirm deployment strategy.

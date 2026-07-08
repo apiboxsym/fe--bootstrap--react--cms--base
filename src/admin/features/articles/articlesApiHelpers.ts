@@ -7,6 +7,10 @@ export type ArticleFilters = {
   isRoot?: boolean
   status?: string
   publicationStatus?: string
+  /** Bare `YYYY-MM-DD` (from a plain `<input type="date">`) — inclusive start of range. */
+  publishedAfter?: string
+  /** Bare `YYYY-MM-DD` — inclusive end of range (see `toInclusiveEndOfDay`). */
+  publishedBefore?: string
 }
 
 export type ArticleListingMode = 'cursor' | 'position'
@@ -50,6 +54,17 @@ function appendFilter(
   params.set(key, normalized)
 }
 
+/**
+ * The backend's `publishedAt[before]` filter is an exclusive/instant
+ * comparison — a bare `YYYY-MM-DD` means midnight, excluding the rest of
+ * that day (confirmed live). A "to" date picked in a range filter should
+ * read as "through the end of this day", so bump it to 23:59:59 before it
+ * becomes a query param. Already-full timestamps pass through unchanged.
+ */
+export function toInclusiveEndOfDay(value: string): string {
+  return value.includes('T') ? value : `${value}T23:59:59`
+}
+
 export function buildArticleCollectionPath(
   filters: ArticleFilters = {},
   mode: ArticleListingMode = 'cursor',
@@ -62,6 +77,17 @@ export function buildArticleCollectionPath(
   appendFilter(params, 'isRoot', filters.isRoot)
   appendFilter(params, 'status', filters.status)
   appendFilter(params, 'publicationStatus', filters.publicationStatus)
+
+  const publishedAfter = filters.publishedAfter?.trim()
+  if (publishedAfter) {
+    params.set('publishedAt[after]', publishedAfter)
+  }
+
+  const publishedBefore = filters.publishedBefore?.trim()
+  if (publishedBefore) {
+    params.set('publishedAt[before]', toInclusiveEndOfDay(publishedBefore))
+  }
+
   params.set(
     mode === 'position' ? 'order[position]' : 'order[id]',
     mode === 'position' ? 'asc' : 'desc',

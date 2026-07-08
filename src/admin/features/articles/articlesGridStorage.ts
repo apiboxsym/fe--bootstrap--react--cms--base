@@ -6,6 +6,8 @@ export type ArticleGridFilters = {
   title: string
   type: string
   status: string
+  publishedAfter: string
+  publishedBefore: string
 }
 
 export type StoredArticlesGridContext = {
@@ -23,7 +25,9 @@ function isArticleGridFilters(value: unknown): value is ArticleGridFilters {
   const candidate = value as Record<string, unknown>
   return typeof candidate.title === 'string' &&
     typeof candidate.type === 'string' &&
-    typeof candidate.status === 'string'
+    typeof candidate.status === 'string' &&
+    typeof candidate.publishedAfter === 'string' &&
+    typeof candidate.publishedBefore === 'string'
 }
 
 function isStoredArticlesGridContext(value: unknown): value is StoredArticlesGridContext {
