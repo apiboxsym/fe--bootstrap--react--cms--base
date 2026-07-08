@@ -354,9 +354,6 @@ export function ArticleEditorPage() {
     <div className="d-grid gap-4">
       <section className="admin-panel p-4 p-lg-5">
         <div>
-          <p className="text-uppercase small text-secondary mb-2">
-            Article Editor
-          </p>
           <h2 className="h3 mb-2">
             {articleId
               ? 'Edit article'
@@ -454,15 +451,11 @@ export function ArticleEditorPage() {
               readOnly
             />
 
-            {formState.parent.trim() ? (
-              <div className="small text-secondary">
-                Parent must reference an article of type `section`.
-              </div>
-            ) : (
+            {!formState.parent.trim() ? (
               <div className="small text-secondary">
                 Root-level records should use type `section`.
               </div>
-            )}
+            ) : null}
 
             <label className="form-label">
               External URL

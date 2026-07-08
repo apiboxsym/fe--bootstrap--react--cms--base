@@ -1,3 +1,15 @@
+2026-07-08 20:03 EEST
+## Article Editor: Removed The "Article Editor" Eyebrow Label
+
+- Removed the small uppercase "Article Editor" label above the create/edit heading in `ArticleEditorPage.tsx`.
+- Verified `tsc -b`, lint, all 131 tests, and the admin build pass.
+
+2026-07-08 20:02 EEST
+## Article Editor: Removed Another Stale Helper Text Line
+
+- Removed the "Parent must reference an article of type `section`." helper line shown under the parent field whenever a parent was set. The sibling "Root-level records should use type `section`." line (shown when there's no parent) is unchanged.
+- Verified `tsc -b`, lint, all 131 tests, and the admin build pass.
+
 2026-07-08 20:00 EEST
 ## Article Editor: Breadcrumb-Style Create Heading, Removed Stale Helper Text
 
