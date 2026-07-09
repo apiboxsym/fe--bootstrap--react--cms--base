@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { createSiteSettingsApi } from '../features/siteSettings/siteSettingsApi'
 import {
   buildRestoreFormState,
@@ -24,6 +24,8 @@ export function SiteSettingEditorPage() {
   const { id } = useParams()
   const isEditing = Boolean(id)
   const navigate = useNavigate()
+  const location = useLocation()
+  const highlightGroups = (location.state as { highlightGroups?: string[] } | null)?.highlightGroups
   const siteSettingsApi = useMemo(() => createSiteSettingsApi(), [])
 
   const [formState, setFormState] = useState<SiteSettingFormState>({
@@ -180,6 +182,20 @@ export function SiteSettingEditorPage() {
               </div>
             ) : null}
 
+            {highlightGroups && highlightGroups.length > 0 ? (
+              <div className="alert alert-info mb-0" role="alert">
+                The following fields were just created with their default values (highlighted
+                below):{' '}
+                {highlightGroups.map((group, index) => (
+                  <span key={group}>
+                    <code>{group}</code>
+                    {index < highlightGroups.length - 1 ? ', ' : ''}
+                  </span>
+                ))}
+                .
+              </div>
+            ) : null}
+
             <label className="form-label">
               Title
               <input
@@ -205,6 +221,7 @@ export function SiteSettingEditorPage() {
                   setFormState((current) => ({ ...current, data: next as SiteSettingData }))
                 }
                 onValidityChange={setDataValid}
+                highlightKeys={highlightGroups}
               />
             </div>
 

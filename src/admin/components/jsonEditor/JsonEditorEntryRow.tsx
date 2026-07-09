@@ -43,6 +43,8 @@ type JsonEditorEntryRowProps = {
   mutate: (fn: (root: DraftValue) => DraftValue) => void
   /** Object entries only: `true` when this key is empty or duplicates a sibling key. */
   hasKeyError?: boolean
+  /** Visually flags this row (e.g. a group a repair write just created) — never applied to its own nested children. */
+  isHighlighted?: boolean
 }
 
 export function JsonEditorEntryRow({
@@ -51,6 +53,7 @@ export function JsonEditorEntryRow({
   index,
   mutate,
   hasKeyError = false,
+  isHighlighted = false,
 }: JsonEditorEntryRowProps) {
   const { value } = entry
   const [confirmOpen, setConfirmOpen] = useState(false)
@@ -65,8 +68,10 @@ export function JsonEditorEntryRow({
   }
 
   return (
-    <div className="admin-json-editor-row">
+    <div className={`admin-json-editor-row${isHighlighted ? ' admin-json-editor-row--highlight' : ''}`}>
       <div className="admin-json-editor-row__main">
+        {isHighlighted ? <span className="badge bg-warning text-dark">New</span> : null}
+
         {value.kind !== 'scalar' ? (
           <button
             type="button"

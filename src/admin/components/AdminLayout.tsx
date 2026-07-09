@@ -1,11 +1,14 @@
 import { NavLink, Outlet } from 'react-router-dom'
 import { useAdminAuth } from '../auth/useAdminAuth'
+import { SystemSettingsRepairPrompt } from './SystemSettingsRepairPrompt'
 
 export function AdminLayout() {
   const { logout, user } = useAdminAuth()
 
   return (
     <div className="admin-app-shell">
+      <SystemSettingsRepairPrompt />
+
       <div className="container-fluid">
         <div className="row min-vh-100">
           <aside className="admin-sidebar col-12 col-lg-3 col-xl-2 p-4">

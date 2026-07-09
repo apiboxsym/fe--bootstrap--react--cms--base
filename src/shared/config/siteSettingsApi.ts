@@ -1,5 +1,6 @@
 import { createHttpClient } from '../api/httpClient.ts'
 import { getAppEnv } from './env.ts'
+import systemSiteSettingsDefaults from './systemSiteSettingsDefaults.json' with { type: 'json' }
 
 export type SeoSiteSettings = { metaTitle: string; metaDescription: string }
 export type FooterSiteSettings = { copyright?: string; showSocialLinks?: boolean }
@@ -17,6 +18,12 @@ export type PaginationSiteSettings = {
   useArticleImagesCursorPagination: boolean
 }
 
+export type StaticMenuPosition = 'top_menu' | 'vertical_menu' | 'footer'
+export type StaticMenuLink = { title: string; url: string }
+export type StaticMenuGroup = { position: StaticMenuPosition; items: StaticMenuLink[] }
+
+export type ImagePresetSetting = { key: string; width: number; height: number }
+
 export type SiteSettingsData = {
   seo: SeoSiteSettings
   footer: FooterSiteSettings
@@ -26,6 +33,10 @@ export type SiteSettingsData = {
   home: HomeSiteSettings
   ui: UiSiteSettings
   pagination: PaginationSiteSettings
+  /** Optional — no backend equivalent required; empty groups when absent/malformed. */
+  staticMenuLinks: StaticMenuGroup[]
+  /** Optional — no backend equivalent required; empty when absent/malformed, meaning "no resizing, use original dimensions" to callers. */
+  imagePresets: Record<string, ImagePresetSetting[]>
 }
 
 /**
@@ -36,8 +47,10 @@ export type SiteSettingsData = {
  * See `tasks/frontend-recommendations-site-settings.md`.
  */
 type SiteSettingRecord = {
+  id?: string
   title: string
-  data: Record<string, unknown>
+  /** Can be entirely absent on a freshly-created record with no data ever saved — not just individual groups missing inside it. */
+  data?: Record<string, unknown>
 }
 
 type SiteSettingCollectionResponse = {
@@ -54,6 +67,33 @@ const GROUP_NAMES = [
   'home',
   'pagination',
 ] as const
+
+export type SystemGroupName = (typeof GROUP_NAMES)[number]
+
+/**
+ * The raw, backend-facing default values for every required `site_settings`
+ * group — used both as the fallback when a group is entirely absent from a
+ * live response (see `resolveGroupValues` below) and as the payload an admin
+ * writes back when repairing a record via `SystemSettingsRepairPrompt`
+ * (`src/admin/components/SystemSettingsRepairPrompt.tsx`). Kept in its own
+ * JSON file rather than inline so both read (fallback) and write (repair)
+ * sides always agree on the same values.
+ */
+const SYSTEM_SITE_SETTINGS_DEFAULTS = systemSiteSettingsDefaults as Record<
+  SystemGroupName,
+  Record<string, unknown>
+>
+
+export function getSystemSiteSettingsDefault(name: SystemGroupName): Record<string, unknown> {
+  return SYSTEM_SITE_SETTINGS_DEFAULTS[name]
+}
+
+/** Builds the `data` patch for a repair write — one entry per missing group, taken verbatim from the system defaults. */
+export function buildSystemSiteSettingsRepairPayload(
+  missingGroups: SystemGroupName[],
+): Record<string, unknown> {
+  return Object.fromEntries(missingGroups.map((name) => [name, SYSTEM_SITE_SETTINGS_DEFAULTS[name]]))
+}
 
 /** The one settings record the whole app reads from — see the module doc comment above. */
 const SITE_SETTINGS_TITLE = 'site'
@@ -135,23 +175,113 @@ function parseVerticalMenuType(values: Record<string, unknown>): 'all' | 'accord
   throw new SiteSettingsParseError(`Unrecognized menu.verticalMenuType value: ${String(raw)}`)
 }
 
-function findGroupValues(
+/**
+ * Resolves one required group's raw values. Unlike a genuinely malformed
+ * field *inside* a present group (still a hard `SiteSettingsParseError` via
+ * `requireString`/etc. below), a group that's entirely absent — or the
+ * whole "site" record itself missing — degrades to the system default
+ * instead of blocking the app, and is recorded in `missingGroups` so the
+ * admin app can offer to write it back (`SystemSettingsRepairPrompt.tsx`).
+ */
+function resolveGroupValues(
   record: SiteSettingRecord | undefined,
-  name: (typeof GROUP_NAMES)[number],
+  name: SystemGroupName,
+  missingGroups: SystemGroupName[],
 ): Record<string, unknown> {
-  if (!record) {
-    throw new SiteSettingsParseError(`Missing "${SITE_SETTINGS_TITLE}" site_settings record`)
+  const group = record?.data?.[name]
+  if (typeof group === 'object' && group !== null && !Array.isArray(group)) {
+    return group as Record<string, unknown>
   }
 
-  const group = record.data[name]
-  if (typeof group !== 'object' || group === null || Array.isArray(group)) {
-    throw new SiteSettingsParseError(`Missing "${name}" group in site_settings record's "data"`)
-  }
-
-  return group as Record<string, unknown>
+  missingGroups.push(name)
+  return SYSTEM_SITE_SETTINGS_DEFAULTS[name]
 }
 
-export async function fetchSiteSettings(): Promise<SiteSettingsData> {
+/**
+ * `staticMenuLinks`/`imagePresets` have no backend equivalent required yet —
+ * unlike every other group, a missing or malformed value here degrades to a
+ * sensible empty default (no static links / no resizing, original
+ * dimensions) instead of blocking the whole app on `SiteSettingsParseError`.
+ */
+function parseStaticMenuLinks(raw: unknown): StaticMenuGroup[] {
+  if (!Array.isArray(raw)) {
+    return []
+  }
+
+  const groups: StaticMenuGroup[] = []
+
+  for (const entry of raw) {
+    if (typeof entry !== 'object' || entry === null) {
+      continue
+    }
+
+    const { position, items } = entry as Record<string, unknown>
+    if (position !== 'top_menu' && position !== 'vertical_menu' && position !== 'footer') {
+      continue
+    }
+    if (!Array.isArray(items)) {
+      continue
+    }
+
+    const parsedItems: StaticMenuLink[] = []
+    for (const item of items) {
+      if (typeof item !== 'object' || item === null) {
+        continue
+      }
+
+      const { title, url } = item as Record<string, unknown>
+      if (typeof title === 'string' && typeof url === 'string') {
+        parsedItems.push({ title, url })
+      }
+    }
+
+    groups.push({ position, items: parsedItems })
+  }
+
+  return groups
+}
+
+function parseImagePresets(raw: unknown): Record<string, ImagePresetSetting[]> {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
+    return {}
+  }
+
+  const result: Record<string, ImagePresetSetting[]> = {}
+
+  for (const [resource, presets] of Object.entries(raw as Record<string, unknown>)) {
+    if (!Array.isArray(presets)) {
+      continue
+    }
+
+    const parsedPresets: ImagePresetSetting[] = []
+    for (const preset of presets) {
+      if (typeof preset !== 'object' || preset === null) {
+        continue
+      }
+
+      const { key, width, height } = preset as Record<string, unknown>
+      const numericWidth = Number(width)
+      const numericHeight = Number(height)
+      if (typeof key === 'string' && Number.isFinite(numericWidth) && Number.isFinite(numericHeight)) {
+        parsedPresets.push({ key, width: numericWidth, height: numericHeight })
+      }
+    }
+
+    result[resource] = parsedPresets
+  }
+
+  return result
+}
+
+export type SiteSettingsFetchResult = {
+  data: SiteSettingsData
+  /** Required groups that were entirely absent from the response (or there was no "site" record at all) — resolved to system defaults instead of blocking. */
+  missingGroups: SystemGroupName[]
+  /** The "site" record's own `id`, if one exists — `undefined` means no record exists yet at all (a repair write must `POST` a new one instead of `PATCH`). */
+  recordId?: string
+}
+
+export async function fetchSiteSettings(): Promise<SiteSettingsFetchResult> {
   const request = createHttpClient(buildApiBaseUrl())
 
   const response = await request<SiteSettingCollectionResponse>(buildSiteSettingsPath(), {
@@ -161,52 +291,62 @@ export async function fetchSiteSettings(): Promise<SiteSettingsData> {
   })
 
   const record = response.member.find((candidate) => candidate.title === SITE_SETTINGS_TITLE)
+  const missingGroups: SystemGroupName[] = []
 
-  const seoValues = findGroupValues(record, 'seo')
-  const footerValues = findGroupValues(record, 'footer')
-  const urlsValues = findGroupValues(record, 'urls')
-  const generalValues = findGroupValues(record, 'general')
-  const menuValues = findGroupValues(record, 'menu')
-  const uiValues = findGroupValues(record, 'ui')
-  const homeValues = findGroupValues(record, 'home')
-  const paginationValues = findGroupValues(record, 'pagination')
+  const seoValues = resolveGroupValues(record, 'seo', missingGroups)
+  const footerValues = resolveGroupValues(record, 'footer', missingGroups)
+  const urlsValues = resolveGroupValues(record, 'urls', missingGroups)
+  const generalValues = resolveGroupValues(record, 'general', missingGroups)
+  const menuValues = resolveGroupValues(record, 'menu', missingGroups)
+  const uiValues = resolveGroupValues(record, 'ui', missingGroups)
+  const homeValues = resolveGroupValues(record, 'home', missingGroups)
+  const paginationValues = resolveGroupValues(record, 'pagination', missingGroups)
 
   return {
-    seo: {
-      metaTitle: requireString(seoValues, 'metaTitle'),
-      metaDescription: requireString(seoValues, 'metaDescription'),
+    data: {
+      seo: {
+        metaTitle: requireString(seoValues, 'metaTitle'),
+        metaDescription: requireString(seoValues, 'metaDescription'),
+      },
+      footer: {
+        copyright: optionalString(footerValues, 'copyright'),
+        showSocialLinks: optionalBoolean(footerValues, 'showSocialLinks'),
+      },
+      urls: {
+        isPageShortUrl: requireBoolean(urlsValues, 'isPageShortUrl'),
+        isSectionShortUrl: requireBoolean(urlsValues, 'isSectionShortUrl'),
+      },
+      general: {
+        siteName: requireString(generalValues, 'siteName'),
+        homeTitle: requireString(generalValues, 'homeTitle'),
+        logoUrl: optionalString(generalValues, 'logoUrl') ?? '',
+      },
+      menu: {
+        verticalMenuType: parseVerticalMenuType(menuValues),
+      },
+      ui: {
+        showPageLoadingModal: requireBoolean(uiValues, 'showPageLoadingModal'),
+        showPagePreview: requireBoolean(uiValues, 'showPagePreview'),
+      },
+      home: {
+        homePreviewPageLimit: requireNumber(homeValues, 'homePreviewPageLimit'),
+        homePreviewSectionChildrenLimit: requireNumber(
+          homeValues,
+          'homePreviewSectionChildrenLimit',
+        ),
+      },
+      pagination: {
+        articlesItemsPerPage: requireNumber(paginationValues, 'articlesItemsPerPage'),
+        articleImagesItemsPerPage: requireNumber(paginationValues, 'articleImagesItemsPerPage'),
+        useArticleImagesCursorPagination: requireBoolean(
+          paginationValues,
+          'useArticleImagesCursorPagination',
+        ),
+      },
+      staticMenuLinks: parseStaticMenuLinks(record?.data?.staticMenuLinks),
+      imagePresets: parseImagePresets(record?.data?.imagePresets),
     },
-    footer: {
-      copyright: optionalString(footerValues, 'copyright'),
-      showSocialLinks: optionalBoolean(footerValues, 'showSocialLinks'),
-    },
-    urls: {
-      isPageShortUrl: requireBoolean(urlsValues, 'isPageShortUrl'),
-      isSectionShortUrl: requireBoolean(urlsValues, 'isSectionShortUrl'),
-    },
-    general: {
-      siteName: requireString(generalValues, 'siteName'),
-      homeTitle: requireString(generalValues, 'homeTitle'),
-      logoUrl: optionalString(generalValues, 'logoUrl') ?? '',
-    },
-    menu: {
-      verticalMenuType: parseVerticalMenuType(menuValues),
-    },
-    ui: {
-      showPageLoadingModal: requireBoolean(uiValues, 'showPageLoadingModal'),
-      showPagePreview: requireBoolean(uiValues, 'showPagePreview'),
-    },
-    home: {
-      homePreviewPageLimit: requireNumber(homeValues, 'homePreviewPageLimit'),
-      homePreviewSectionChildrenLimit: requireNumber(homeValues, 'homePreviewSectionChildrenLimit'),
-    },
-    pagination: {
-      articlesItemsPerPage: requireNumber(paginationValues, 'articlesItemsPerPage'),
-      articleImagesItemsPerPage: requireNumber(paginationValues, 'articleImagesItemsPerPage'),
-      useArticleImagesCursorPagination: requireBoolean(
-        paginationValues,
-        'useArticleImagesCursorPagination',
-      ),
-    },
+    missingGroups,
+    recordId: record?.id,
   }
 }

@@ -22,7 +22,7 @@ import { SavingModal } from '../components/SavingModal'
 import { SkinPickerModal } from '../components/SkinPickerModal'
 import { exportMediaItemsWithBase64 } from '../components/media/mediaExport'
 import type { MediaItem } from '../components/media/mediaTypes'
-import { getImagePresets } from '../../shared/config/settings'
+import { getImagePresets } from '../../shared/config/siteSettings'
 import { getArticleSkinMeta } from '../../shared/config/articleSkins'
 import {
   articleStatusOptions,

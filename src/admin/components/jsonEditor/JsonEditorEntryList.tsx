@@ -22,9 +22,11 @@ const newFieldTypeOptions: { value: NewFieldType; label: string }[] = [
 type JsonEditorEntryListProps = {
   container: DraftContainer
   mutate: (fn: (root: DraftValue) => DraftValue) => void
+  /** Only meaningful for the outermost call (see `JsonEditorInline`) — never forwarded to nested `JsonEditorEntryList` renders inside `JsonEditorEntryRow`. */
+  highlightKeys?: string[]
 }
 
-export function JsonEditorEntryList({ container, mutate }: JsonEditorEntryListProps) {
+export function JsonEditorEntryList({ container, mutate, highlightKeys }: JsonEditorEntryListProps) {
   const [newKey, setNewKey] = useState('')
   const [newType, setNewType] = useState<NewFieldType>('string')
 
@@ -57,6 +59,7 @@ export function JsonEditorEntryList({ container, mutate }: JsonEditorEntryListPr
           index={index}
           mutate={mutate}
           hasKeyError={isObject && (entry.key.trim() === '' || keyCounts[entry.key] > 1)}
+          isHighlighted={isObject && Boolean(highlightKeys?.includes(entry.key))}
         />
       ))}
 

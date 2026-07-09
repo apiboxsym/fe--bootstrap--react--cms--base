@@ -1,3 +1,57 @@
+2026-07-09 12:05 EEST
+## Fix: "Unable to load site settings" When A Real `"site"` Record Has No `data` At All
+
+- Live bug reported right after the previous entry shipped: a real `site_settings` record with `title: "site"` but no `data` field at all (not just individual groups missing inside it) still crashed both apps back to the "Unable to load site settings" blocking screen.
+- Root cause: `resolveGroupValues()`/the `staticMenuLinks`/`imagePresets` parsing in `siteSettingsApi.ts` read `record?.data[name]`/`record?.data.staticMenuLinks` — the `?.` only guarded `record` being `undefined`, not `record.data` itself. When `data` is entirely absent, `record.data` is `undefined` and indexing into it throws a plain `TypeError`, uncaught by the `SiteSettingsParseError` handling, which propagated out of `fetchSiteSettings()` same as any other failure.
+- Fixed by changing every `record?.data[...]` to `record?.data?.[...]` and marking `SiteSettingRecord.data` optional in the type, so a record with no `data` at all now behaves exactly like "no record at all" (previous entry's fallback) — every group reported missing, all resolved to system defaults, `recordId` still surfaced (the record *does* exist, just empty) so the admin repair prompt `PATCH`es it instead of trying to `POST` a duplicate.
+- New regression test in `site-settings-api.test.ts` reproduces the exact shape (`{ '@id': '/x', id: '1', title: 'site' }`, no `data` key) and asserts all 8 groups come back as `missingGroups` with `recordId: '1'`, not a thrown error.
+- Verified against the real backend, which was actually in this broken state: public home page now loads fine (previously would have errored); admin's repair confirm modal correctly listed all 8 groups and sent a `PATCH` to the real record's id with the full default payload (write itself was intercepted in verification to avoid touching real data without being asked — see `tasks/system-site-settings-repair-spec.md` for the mocking pattern).
+- Verified `tsc -b`/lint/146 tests (1 new) and both app builds pass.
+
+2026-07-09 11:52 EEST
+## System `site_settings` Defaults File + Admin Self-Repair Flow
+
+- The 8 required `site_settings` groups (`seo`, `footer`, `urls`, `general`, `menu`, `ui`, `home`, `pagination`) used to hard-block the whole app (`SiteSettingsParseError`) if one was missing, or if there was no `"site"` record at all. Their current default values are now saved as `src/shared/config/systemSiteSettingsDefaults.json`, and both apps degrade gracefully instead of blocking.
+- `siteSettingsApi.ts`'s `fetchSiteSettings()` no longer throws for an entirely-missing group or record — it returns `{ data, missingGroups, recordId }`; `data` already has the system default filled in for every missing group, `missingGroups` lists which ones, `recordId` is `undefined` when no `"site"` record exists yet at all. A malformed **individual field inside a group that IS present** is unchanged (still throws — different, rarer problem).
+- **`public`**: no code changes needed beyond the above — `siteSettingsCache` already has sensible defaults for missing groups, so every existing `getXxx()` getter just works. Verified live: an empty `site_settings` collection (mocked) loads the home page fine, no crash, no console errors.
+- **`admin`**: new `src/admin/components/SystemSettingsRepairPrompt.tsx`, mounted once in `AdminLayout.tsx` so it can offer to fix things regardless of which page loads first. Once the admin has a token (site_settings itself loads anonymously at bootstrap, before login), shows a `ConfirmModal` naming the missing group(s); confirming writes them to the backend — `PATCH` (merge-patch, only the missing groups) if a `"site"` record exists, `POST` a new one if it doesn't (in which case every group is "missing", so the same payload builder reconstructs the full default set) — then navigates to `/site-settings/:id/edit` with the written group names passed as highlight state.
+- `JsonEditorInline`/`JsonEditorEntryList`/`JsonEditorEntryRow` gained an optional `highlightKeys`/`isHighlighted` — applied only at the outermost call (never recursively into nested objects/arrays), rendering a `New` badge + highlighted background/border (`.admin-json-editor-row--highlight`, `admin.css`) on matching top-level keys. `SiteSettingEditorPage.tsx` reads `location.state.highlightGroups`, shows an info banner listing them, and passes them through as `highlightKeys`.
+- `siteSettings.ts` gained `getMissingSystemGroups()`/`getSiteSettingsRecordId()`/`markSystemGroupsRepaired(recordId)` — the last one doesn't need to touch `siteSettingsCache` at all, since a repair write always sends the exact same default values already cached as the fallback; it just clears `missingGroups` and records the (possibly new) id.
+- Full breakdown in `tasks/system-site-settings-repair-spec.md`.
+- Verified `tsc -b`/lint/145 tests (8 new — rewrote `site-settings-api.test.ts`'s old throwing-behavior tests for the new fallback behavior, plus a new `site-settings-repair.test.ts`) and both app builds pass. Verified live in a headless browser with mocked network responses (`page.route`, same pattern as `tests-e2e/helpers/adminAuth.ts`): simulated a real record missing `seo` — confirm modal appeared naming it, confirming sent the exact expected merge-patch body (`{"data":{"seo":{"metaTitle":"","metaDescription":""}}}`), landed on the editor with the info banner and a highlighted `seo` row (`New` badge), no console errors throughout.
+
+2026-07-09 11:18 EEST
+## Migrated `staticMenuLinks`/`imagePresets` To Backend `site_settings`, Deleted `settings.json`
+
+- The last two fields left in the local `settings.json` (kept there during the earlier site-settings-to-DB migration because the backend had no equivalent — see the `2026-07-08` entry) now come from the backend's `site_settings` record: `staticMenuLinks` and `imagePresets`.
+- Unlike the other 8 `site_settings` groups (which throw and block the whole app on a missing/malformed value), these two are **optional** in `siteSettingsApi.ts` — new `parseStaticMenuLinks`/`parseImagePresets` read straight off `record?.data.staticMenuLinks`/`.imagePresets`, dropping invalid entries defensively instead of throwing, and defaulting to `[]`/`{}` when the key is absent entirely (both have a sensible empty meaning, unlike the required groups).
+- `siteSettings.ts` gained `getStaticMenuLinks(position)`/`getImagePresets(resource)` (same signatures as the deleted `settings.ts` versions) plus `staticMenuLinks: []`/`imagePresets: {}` in `defaultSiteSettings`.
+- **Behavior change in `mediaProcessing.ts`**: `getImagePresets('article')` returning `[]` used to mean `processFile()` produced zero image variants (nothing uploaded, silently). Since an empty result is now the expected steady state until someone configures this group on the backend (not just an edge case), `processFile()` gained an explicit no-presets branch: it returns one `original` variant using the source file's own dimensions/blob/mime type unresized, instead of running it through `renderSquareVariant` at all — "no proportional downscaling, use the original size", per the request.
+- Deleted `src/shared/config/settings.ts` and `settings.json` entirely — nothing reads local config anymore. Updated the two remaining import sites (`publicMenuHelpers.ts`, `ArticleEditorPage.tsx`) to `siteSettings.ts`/`siteSettingsApi.ts`. `tests/public-menu-helpers.test.ts`'s `buildStaticMenuNodes` test now mutates `siteSettingsCache.staticMenuLinks` directly (same save/restore pattern already used there for `siteSettingsCache.urls`) instead of the deleted JSON import.
+- Full breakdown in `tasks/site-settings-static-links-image-presets-migration-spec.md`.
+- Verified `tsc -b`/lint/142 tests (5 new in `site-settings-api.test.ts`, covering both the backend-provides-them and malformed/absent cases) and both app builds pass. Verified live in a headless browser: public home page and `/sitemap.html` still load correctly with no console errors (footer shows no static links since the backend doesn't have that group yet — expected); admin login page loads past the settings-gated spinner with no console errors.
+
+2026-07-09 11:03 EEST
+## Removed The Footer `Sitemap` → `/sitemap.html` Link
+
+- `settings.json`'s `staticMenuLinks` `footer` group is back to just the `Email` entry — the `Sitemap` link added in the previous entry is removed per a follow-up request. `/sitemap.html` (the page itself) is unchanged and still works, just reachable only by direct URL now, not linked from any menu.
+- Verified 140 tests and the public build pass.
+
+2026-07-09 11:02 EEST
+## Removed The Top-Menu `Sitemap` → `/sitemap.xml` Link
+
+- `settings.json`'s `staticMenuLinks` `top_menu` group emptied out (`items: []`) — that link pointed at `/sitemap.xml`, which still doesn't exist (see the previous entry's deferred server question). The footer's `Sitemap` → `/sitemap.html` link (added in the previous entry) was unaffected at the time — see the entry above, it was since removed too.
+
+2026-07-09 10:51 EEST
+## Public Sitemap Page: `/sitemap.html`
+
+- New human-facing sitemap route on the public site, backed by the backend's unpaginated `GET /api/sitemap_entries` (verified live: `loc` now comes back as an absolute URL — the backend stamps its own configured frontend domain in — and `generatedAt` is now present per row, matching the same timestamp across one `app:generate-sitemap` run).
+- New `src/public/features/sitemap/`: `publicSitemapApi.ts` (`PublicSitemapEntry` type + `createPublicSitemapApi().getSitemapEntries()`, mirroring the `buildApiBaseUrl()` pattern already duplicated across the other public feature API files) and `publicSitemapHelpers.ts` (pure, unit-tested — `findGeneratedAt`, `formatGeneratedAt`, `sitemapIndentPx`).
+- New `SitemapPage.tsx`, routed at `sitemap.html` in `PublicRouter.tsx` (ahead of the catch-all `ContentPage` route): shows "Last generated: ..." above a flat `<a>` list, each row left-padded by `sitemapIndentPx(entry.lvl)` so it reads as a tree; plain `<a href>` (not `<Link>`) since `loc` is now absolute. Empty collection renders a "not generated yet" message instead of an empty list.
+- `settings.json`'s `staticMenuLinks` `footer` group gained a `Sitemap` → `/sitemap.html` entry (reuses the existing static-link mechanism from the `2026-07-08` entry below instead of hardcoding a footer change).
+- Full spec in `tasks/public-sitemap-html-spec.md`. `/sitemap.xml` (the raw-XML route Google needs) is deliberately out of scope — the project has no server process at all right now (pure Vite SPA/static build) and a crawler-facing route needs one; tracked as a new open question in `TODO.md` (dedicated small Node process for just that route vs. migrating all of `public` to React Router framework mode/SSR per `tasks/answeres.md` — backend now resolving its own domain into `loc` removes the "must read request `Host`" argument for the full-SSR option, but the choice is still open).
+- Verified `tsc -b`/lint/140 tests (5 new) and the public build pass; verified live in a headless browser against the real backend (3-level test hierarchy): generation date rendered, indentation matched `lvl` (0/20/40px), footer link present, no console errors.
+
 2026-07-08 23:40 EEST
 ## Introduced Playwright: Full Write-Path E2E Track (`tests-e2e-full/`)
 

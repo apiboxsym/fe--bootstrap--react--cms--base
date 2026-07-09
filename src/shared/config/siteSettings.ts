@@ -1,4 +1,10 @@
-import { fetchSiteSettings, type SiteSettingsData } from './siteSettingsApi.ts'
+import {
+  fetchSiteSettings,
+  type ImagePresetSetting,
+  type SiteSettingsData,
+  type StaticMenuPosition,
+  type SystemGroupName,
+} from './siteSettingsApi.ts'
 
 export type SiteSettingsStatus = 'idle' | 'loading' | 'ready' | 'error'
 
@@ -15,6 +21,8 @@ const defaultSiteSettings: SiteSettingsData = {
     articleImagesItemsPerPage: 10,
     useArticleImagesCursorPagination: false,
   },
+  staticMenuLinks: [],
+  imagePresets: {},
 }
 
 /**
@@ -30,6 +38,15 @@ export const siteSettingsCache: SiteSettingsData = structuredClone(defaultSiteSe
 let status: SiteSettingsStatus = 'idle'
 let loadPromise: Promise<void> | null = null
 
+/**
+ * Required groups missing from the live response (or no "site" record at
+ * all) — `siteSettingsCache` already holds system defaults for these, this
+ * just lets the admin app know it should offer to write them back. See
+ * `src/admin/components/SystemSettingsRepairPrompt.tsx`.
+ */
+let missingSystemGroups: SystemGroupName[] = []
+let siteSettingsRecordId: string | undefined
+
 /** Fetches once; safe to call multiple times — later calls reuse the same in-flight/settled promise. */
 export function loadSiteSettings(): Promise<void> {
   if (loadPromise) {
@@ -38,8 +55,10 @@ export function loadSiteSettings(): Promise<void> {
 
   status = 'loading'
   loadPromise = fetchSiteSettings()
-    .then((data) => {
+    .then(({ data, missingGroups, recordId }) => {
       Object.assign(siteSettingsCache, data)
+      missingSystemGroups = missingGroups
+      siteSettingsRecordId = recordId
       status = 'ready'
     })
     .catch((error: unknown) => {
@@ -52,6 +71,25 @@ export function loadSiteSettings(): Promise<void> {
 
 export function getSiteSettingsStatus(): SiteSettingsStatus {
   return status
+}
+
+export function getMissingSystemGroups(): SystemGroupName[] {
+  return missingSystemGroups
+}
+
+export function getSiteSettingsRecordId(): string | undefined {
+  return siteSettingsRecordId
+}
+
+/**
+ * The repair write always sends the exact same system default values
+ * already cached as fallbacks (see `resolveGroupValues` in
+ * `siteSettingsApi.ts`), so a successful write needs no re-fetch — just
+ * clear the missing-groups list and record the new/confirmed record id.
+ */
+export function markSystemGroupsRepaired(recordId: string): void {
+  missingSystemGroups = []
+  siteSettingsRecordId = recordId
 }
 
 // seo
@@ -128,4 +166,14 @@ export function getArticleImagesItemsPerPage(): number {
 
 export function getUseArticleImagesCursorPagination(): boolean {
   return siteSettingsCache.pagination.useArticleImagesCursorPagination
+}
+
+// staticMenuLinks
+export function getStaticMenuLinks(position: StaticMenuPosition) {
+  return siteSettingsCache.staticMenuLinks.find((group) => group.position === position)?.items ?? []
+}
+
+// imagePresets
+export function getImagePresets(resource: string): ImagePresetSetting[] {
+  return siteSettingsCache.imagePresets[resource] ?? []
 }

@@ -70,6 +70,22 @@ export async function processFile(
   const bitmap = await decodeImageBitmap(file)
 
   try {
+    // No configured presets (e.g. backend `site_settings` doesn't define
+    // this group) — skip proportional resizing entirely and keep the
+    // original file/dimensions as the only variant, rather than uploading
+    // nothing.
+    if (presets.length === 0) {
+      return {
+        original: {
+          width: bitmap.width,
+          height: bitmap.height,
+          mimeType: file.type || VARIANT_MIME_TYPE,
+          path: URL.createObjectURL(file),
+          blob: file,
+        },
+      }
+    }
+
     const entries = await Promise.all(
       presets.map(
         async (preset) => [preset.key, await renderSquareVariant(bitmap, preset)] as const,

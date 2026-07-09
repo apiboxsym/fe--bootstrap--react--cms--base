@@ -1,6 +1,5 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import settingsData from '../src/shared/config/settings.json' with { type: 'json' }
 import { siteSettingsCache } from '../src/shared/config/siteSettings.ts'
 import {
   buildAccordionMenuItems,
@@ -591,8 +590,8 @@ test('highlightSearchMatch returns the input unchanged for a blank query', () =>
 })
 
 test('buildStaticMenuNodes converts the configured group for a position into external MenuNodes', () => {
-  const original = settingsData.staticMenuLinks
-  settingsData.staticMenuLinks = [
+  const original = siteSettingsCache.staticMenuLinks
+  siteSettingsCache.staticMenuLinks = [
     { position: 'top_menu', items: [{ title: 'Sitemap', url: '/sitemap.xml' }] },
     { position: 'footer', items: [{ title: 'Email', url: 'my@email.com' }] },
   ]
@@ -607,6 +606,6 @@ test('buildStaticMenuNodes converts the configured group for a position into ext
 
     assert.deepEqual(buildStaticMenuNodes('vertical_menu'), [])
   } finally {
-    settingsData.staticMenuLinks = original
+    siteSettingsCache.staticMenuLinks = original
   }
 })

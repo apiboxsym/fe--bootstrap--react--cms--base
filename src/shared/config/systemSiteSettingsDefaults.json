@@ -1,0 +1,14 @@
+{
+  "seo": { "metaTitle": "", "metaDescription": "" },
+  "footer": { "copyright": "", "showSocialLinks": false },
+  "urls": { "isPageShortUrl": false, "isSectionShortUrl": false },
+  "general": { "siteName": "", "homeTitle": "", "logoUrl": "" },
+  "menu": { "verticalMenuType": "tree" },
+  "ui": { "showPageLoadingModal": false, "showPagePreview": false },
+  "home": { "homePreviewPageLimit": 5, "homePreviewSectionChildrenLimit": 6 },
+  "pagination": {
+    "articlesItemsPerPage": 10,
+    "articleImagesItemsPerPage": 10,
+    "useArticleImagesCursorPagination": false
+  }
+}
