@@ -15,6 +15,15 @@ test('getSystemSiteSettingsDefault returns the seeded default for a known group'
   assert.deepEqual(getSystemSiteSettingsDefault('menu'), { verticalMenuType: 'tree' })
 })
 
+test('getSystemSiteSettingsDefault returns the real image preset defaults for "imagePresets"', () => {
+  assert.deepEqual(getSystemSiteSettingsDefault('imagePresets'), {
+    article: [
+      { key: '600x600', width: 600, height: 600 },
+      { key: '150x150', width: 150, height: 150 },
+    ],
+  })
+})
+
 test('buildSystemSiteSettingsRepairPayload builds one entry per missing group from system defaults', () => {
   const payload = buildSystemSiteSettingsRepairPayload(['seo', 'ui'])
 
@@ -47,6 +56,9 @@ test('loadSiteSettings surfaces missing groups/record id; markSystemGroupsRepair
                 articlesItemsPerPage: 10,
                 articleImagesItemsPerPage: 10,
                 useArticleImagesCursorPagination: false,
+              },
+              imagePresets: {
+                article: [{ key: '600x600', width: 600, height: 600 }],
               },
             },
           },

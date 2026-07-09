@@ -22,6 +22,9 @@ const validData = {
     articleImagesItemsPerPage: 20,
     useArticleImagesCursorPagination: false,
   },
+  imagePresets: {
+    article: [{ key: '600x600', width: 600, height: 600 }],
+  },
 }
 
 async function withStubbedFetch<T>(handler: typeof fetch, fn: () => Promise<T>): Promise<T> {
@@ -47,9 +50,9 @@ test('fetchSiteSettings parses the new title/data record shape (post site-settin
   assert.equal(result.data.pagination.articlesItemsPerPage, 10)
   // "tree" (backend's full-nested-tree value) normalizes to the frontend's "all"
   assert.equal(result.data.menu.verticalMenuType, 'all')
-  // Optional groups absent from "data" degrade to empty defaults, not an error.
+  // staticMenuLinks is still optional/absent from "data" and degrades to an empty default.
   assert.deepEqual(result.data.staticMenuLinks, [])
-  assert.deepEqual(result.data.imagePresets, {})
+  assert.deepEqual(result.data.imagePresets, { article: [{ key: '600x600', width: 600, height: 600 }] })
   // Every required group was present — nothing missing, record id surfaced for a future repair write.
   assert.deepEqual(result.missingGroups, [])
   assert.equal(result.recordId, '1')
@@ -144,12 +147,19 @@ test('fetchSiteSettings falls back to system defaults for every group when no "s
 
   assert.deepEqual(
     [...result.missingGroups].sort(),
-    ['general', 'home', 'menu', 'pagination', 'seo', 'ui', 'urls', 'footer'].sort(),
+    ['general', 'home', 'imagePresets', 'menu', 'pagination', 'seo', 'ui', 'urls', 'footer'].sort(),
   )
   assert.equal(result.recordId, undefined)
   // System defaults, not an error — "" for required strings, "tree" normalized to "all", etc.
   assert.equal(result.data.general.siteName, '')
   assert.equal(result.data.menu.verticalMenuType, 'all')
+  // imagePresets is now a system group too — falls back to the real 600x600/150x150 defaults, not `{}`.
+  assert.deepEqual(result.data.imagePresets, {
+    article: [
+      { key: '600x600', width: 600, height: 600 },
+      { key: '150x150', width: 150, height: 150 },
+    ],
+  })
 })
 
 test('fetchSiteSettings falls back to the system default for a single missing group, leaving the rest untouched', async () => {
@@ -178,11 +188,16 @@ test('fetchSiteSettings falls back to all defaults when the "site" record exists
     () => fetchSiteSettings(),
   )
 
-  assert.equal(result.missingGroups.length, 8)
+  assert.equal(result.missingGroups.length, 9)
   assert.equal(result.recordId, '1')
   assert.equal(result.data.general.siteName, '')
   assert.deepEqual(result.data.staticMenuLinks, [])
-  assert.deepEqual(result.data.imagePresets, {})
+  assert.deepEqual(result.data.imagePresets, {
+    article: [
+      { key: '600x600', width: 600, height: 600 },
+      { key: '150x150', width: 150, height: 150 },
+    ],
+  })
 })
 
 test('fetchSiteSettings treats a non-"site" record the same as no record at all', async () => {
@@ -194,6 +209,6 @@ test('fetchSiteSettings treats a non-"site" record the same as no record at all'
     () => fetchSiteSettings(),
   )
 
-  assert.equal(result.missingGroups.length, 8)
+  assert.equal(result.missingGroups.length, 9)
   assert.equal(result.recordId, undefined)
 })

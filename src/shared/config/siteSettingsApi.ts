@@ -35,7 +35,6 @@ export type SiteSettingsData = {
   pagination: PaginationSiteSettings
   /** Optional — no backend equivalent required; empty groups when absent/malformed. */
   staticMenuLinks: StaticMenuGroup[]
-  /** Optional — no backend equivalent required; empty when absent/malformed, meaning "no resizing, use original dimensions" to callers. */
   imagePresets: Record<string, ImagePresetSetting[]>
 }
 
@@ -66,6 +65,7 @@ const GROUP_NAMES = [
   'ui',
   'home',
   'pagination',
+  'imagePresets',
 ] as const
 
 export type SystemGroupName = (typeof GROUP_NAMES)[number]
@@ -198,10 +198,11 @@ function resolveGroupValues(
 }
 
 /**
- * `staticMenuLinks`/`imagePresets` have no backend equivalent required yet —
- * unlike every other group, a missing or malformed value here degrades to a
- * sensible empty default (no static links / no resizing, original
- * dimensions) instead of blocking the whole app on `SiteSettingsParseError`.
+ * `staticMenuLinks` has no backend equivalent required yet — unlike every
+ * other group, a missing or malformed value here degrades to an empty
+ * default (no static links) instead of blocking the whole app on
+ * `SiteSettingsParseError`, and it isn't tracked in `missingGroups`/offered
+ * for repair.
  */
 function parseStaticMenuLinks(raw: unknown): StaticMenuGroup[] {
   if (!Array.isArray(raw)) {
@@ -241,6 +242,12 @@ function parseStaticMenuLinks(raw: unknown): StaticMenuGroup[] {
   return groups
 }
 
+/**
+ * Defensive per-entry parsing of an already-resolved `imagePresets` group
+ * (real backend data or the system default from `resolveGroupValues`) — an
+ * individual malformed preset/resource is dropped rather than failing the
+ * whole group, same leniency as the other groups' individual field checks.
+ */
 function parseImagePresets(raw: unknown): Record<string, ImagePresetSetting[]> {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
     return {}
@@ -301,6 +308,7 @@ export async function fetchSiteSettings(): Promise<SiteSettingsFetchResult> {
   const uiValues = resolveGroupValues(record, 'ui', missingGroups)
   const homeValues = resolveGroupValues(record, 'home', missingGroups)
   const paginationValues = resolveGroupValues(record, 'pagination', missingGroups)
+  const imagePresetsValues = resolveGroupValues(record, 'imagePresets', missingGroups)
 
   return {
     data: {
@@ -344,7 +352,7 @@ export async function fetchSiteSettings(): Promise<SiteSettingsFetchResult> {
         ),
       },
       staticMenuLinks: parseStaticMenuLinks(record?.data?.staticMenuLinks),
-      imagePresets: parseImagePresets(record?.data?.imagePresets),
+      imagePresets: parseImagePresets(imagePresetsValues),
     },
     missingGroups,
     recordId: record?.id,
