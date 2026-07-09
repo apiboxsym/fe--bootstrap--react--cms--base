@@ -1,3 +1,13 @@
+2026-07-09 22:59 EEST
+## Added `react-i18next` Infrastructure (Both Apps) + `i18n` System Setting
+
+- UI-chrome-only localization — article content (`title`/`preview`/`content`) is not localized; the backend doesn't store per-locale `Article` variants. Infrastructure only in this pass: full migration of the rest of the app's hardcoded strings to translation keys, a language switcher, and additional languages are all explicit follow-ups, not attempted here.
+- New system group `i18n: { lang: string }` (10th) in `systemSiteSettingsDefaults.json` (default `"en"`) — resolved through `siteSettingsApi.ts`'s existing `resolveGroupValues` path exactly like the other 9 groups, so a missing/malformed value degrades to the default and is tracked in `missingGroups`/offered in the admin repair-confirm flow, same as `seo`/`general`/etc. `siteSettings.ts` gained `getLang()`.
+- Added `i18next`/`react-i18next` as dependencies. Two separate instances — `src/admin/i18n/i18n.ts` and `src/public/i18n/i18n.ts`, each with its own `locales/en.json` and translation keys — kept apart per the existing `admin`/`public` boundary convention (same reasoning as the already-duplicated `IconButton`/`LoadingModal`) rather than one shared instance. Both call `initI18n()` inside the existing `loadSiteSettings().then(...)` bootstrap chain in `AdminApp.tsx`/`PublicApp.tsx` — after site settings resolve (so `getLang()` reflects the real backend value) and before the router mounts.
+- Smoke-tested the whole pipeline end-to-end with one string per app rather than a full sweep: `AdminLayout.tsx`'s "Log out" and `PublicSearchForm.tsx`'s "Go" button/search placeholder now go through `useTranslation()`/`t()`.
+- Full breakdown in `tasks/i18n-infrastructure-spec.md`.
+- Verified `tsc -b`/lint/152 tests (3 new/updated for the 10th group) and both app builds pass. Verified live in a headless browser: both apps still boot with no console errors and render the translated smoke-test strings correctly; confirmed the real backend doesn't have an `i18n` group yet and the admin repair-confirm modal correctly offers to save just that one group.
+
 2026-07-09 14:24 EEST
 ## Help: Documented The `skins` Site Setting
 

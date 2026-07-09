@@ -24,6 +24,8 @@ export type StaticMenuGroup = { position: StaticMenuPosition; items: StaticMenuL
 
 export type ImagePresetSetting = { key: string; width: number; height: number }
 
+export type I18nSiteSettings = { lang: string }
+
 export type SiteSettingsData = {
   seo: SeoSiteSettings
   footer: FooterSiteSettings
@@ -33,9 +35,10 @@ export type SiteSettingsData = {
   home: HomeSiteSettings
   ui: UiSiteSettings
   pagination: PaginationSiteSettings
+  imagePresets: Record<string, ImagePresetSetting[]>
+  i18n: I18nSiteSettings
   /** Optional — no backend equivalent required; empty groups when absent/malformed. */
   staticMenuLinks: StaticMenuGroup[]
-  imagePresets: Record<string, ImagePresetSetting[]>
 }
 
 /**
@@ -66,6 +69,7 @@ const GROUP_NAMES = [
   'home',
   'pagination',
   'imagePresets',
+  'i18n',
 ] as const
 
 export type SystemGroupName = (typeof GROUP_NAMES)[number]
@@ -93,6 +97,28 @@ export function buildSystemSiteSettingsRepairPayload(
   missingGroups: SystemGroupName[],
 ): Record<string, unknown> {
   return Object.fromEntries(missingGroups.map((name) => [name, SYSTEM_SITE_SETTINGS_DEFAULTS[name]]))
+}
+
+/**
+ * Merges a repair write's missing-group defaults into whatever `data` the
+ * backend record currently holds. Required because `data` is a single
+ * opaque JSON column, not a nested API Platform resource graph — a
+ * `application/merge-patch+json` request replaces the *whole* `data` value
+ * with whatever this call sends for it instead of deep-merging its keys.
+ * Sending only the missing groups as the entire `data` patch silently wiped
+ * every other group already stored on a real backend record (confirmed
+ * live) — always PATCH the full merged object instead, never a partial one.
+ */
+export function mergeSiteSettingsRepairData(
+  currentData: unknown,
+  missingGroupsDefaults: Record<string, unknown>,
+): Record<string, unknown> {
+  const current =
+    currentData && typeof currentData === 'object' && !Array.isArray(currentData)
+      ? (currentData as Record<string, unknown>)
+      : {}
+
+  return { ...current, ...missingGroupsDefaults }
 }
 
 /** The one settings record the whole app reads from — see the module doc comment above. */
@@ -309,6 +335,7 @@ export async function fetchSiteSettings(): Promise<SiteSettingsFetchResult> {
   const homeValues = resolveGroupValues(record, 'home', missingGroups)
   const paginationValues = resolveGroupValues(record, 'pagination', missingGroups)
   const imagePresetsValues = resolveGroupValues(record, 'imagePresets', missingGroups)
+  const i18nValues = resolveGroupValues(record, 'i18n', missingGroups)
 
   return {
     data: {
@@ -351,8 +378,11 @@ export async function fetchSiteSettings(): Promise<SiteSettingsFetchResult> {
           'useArticleImagesCursorPagination',
         ),
       },
-      staticMenuLinks: parseStaticMenuLinks(record?.data?.staticMenuLinks),
       imagePresets: parseImagePresets(imagePresetsValues),
+      i18n: {
+        lang: requireString(i18nValues, 'lang'),
+      },
+      staticMenuLinks: parseStaticMenuLinks(record?.data?.staticMenuLinks),
     },
     missingGroups,
     recordId: record?.id,

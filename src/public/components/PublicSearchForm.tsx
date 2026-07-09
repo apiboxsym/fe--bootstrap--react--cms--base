@@ -1,11 +1,13 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { Search } from 'react-bootstrap-icons'
 import { IconButton } from './IconButton'
 
 export function PublicSearchForm() {
   const navigate = useNavigate()
   const [query, setQuery] = useState('')
+  const { t } = useTranslation()
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -23,12 +25,12 @@ export function PublicSearchForm() {
       <input
         type="search"
         className="form-control"
-        placeholder="Search"
-        aria-label="Search"
+        placeholder={t('search.placeholder')}
+        aria-label={t('search.placeholder')}
         value={query}
         onChange={(event) => setQuery(event.target.value)}
       />
-      <IconButton icon={Search} label="Go" className="btn btn-dark" type="submit" />
+      <IconButton icon={Search} label={t('search.go')} className="btn btn-dark" type="submit" />
     </form>
   )
 }

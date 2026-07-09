@@ -3,12 +3,14 @@ import { HashRouter } from 'react-router-dom'
 import { AdminAuthProvider } from '../auth/AdminAuthContext'
 import { AdminRouter } from '../routes/AdminRouter'
 import { loadSiteSettings, type SiteSettingsStatus } from '../../shared/config/siteSettings'
+import { initI18n } from '../i18n/i18n'
 
 export function AdminApp() {
   const [status, setStatus] = useState<SiteSettingsStatus>('loading')
 
   useEffect(() => {
     loadSiteSettings()
+      .then(() => initI18n())
       .then(() => setStatus('ready'))
       .catch(() => setStatus('error'))
   }, [])

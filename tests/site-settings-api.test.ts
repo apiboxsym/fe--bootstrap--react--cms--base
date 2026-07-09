@@ -25,6 +25,7 @@ const validData = {
   imagePresets: {
     article: [{ key: '600x600', width: 600, height: 600 }],
   },
+  i18n: { lang: 'en' },
 }
 
 async function withStubbedFetch<T>(handler: typeof fetch, fn: () => Promise<T>): Promise<T> {
@@ -147,7 +148,7 @@ test('fetchSiteSettings falls back to system defaults for every group when no "s
 
   assert.deepEqual(
     [...result.missingGroups].sort(),
-    ['general', 'home', 'imagePresets', 'menu', 'pagination', 'seo', 'ui', 'urls', 'footer'].sort(),
+    ['general', 'home', 'i18n', 'imagePresets', 'menu', 'pagination', 'seo', 'ui', 'urls', 'footer'].sort(),
   )
   assert.equal(result.recordId, undefined)
   // System defaults, not an error — "" for required strings, "tree" normalized to "all", etc.
@@ -160,6 +161,8 @@ test('fetchSiteSettings falls back to system defaults for every group when no "s
       { key: '150x150', width: 150, height: 150 },
     ],
   })
+  // i18n is a system group too — falls back to the real default language, not blocking the app.
+  assert.deepEqual(result.data.i18n, { lang: 'en' })
 })
 
 test('fetchSiteSettings falls back to the system default for a single missing group, leaving the rest untouched', async () => {
@@ -188,7 +191,7 @@ test('fetchSiteSettings falls back to all defaults when the "site" record exists
     () => fetchSiteSettings(),
   )
 
-  assert.equal(result.missingGroups.length, 9)
+  assert.equal(result.missingGroups.length, 10)
   assert.equal(result.recordId, '1')
   assert.equal(result.data.general.siteName, '')
   assert.deepEqual(result.data.staticMenuLinks, [])
@@ -198,6 +201,7 @@ test('fetchSiteSettings falls back to all defaults when the "site" record exists
       { key: '150x150', width: 150, height: 150 },
     ],
   })
+  assert.deepEqual(result.data.i18n, { lang: 'en' })
 })
 
 test('fetchSiteSettings treats a non-"site" record the same as no record at all', async () => {
@@ -209,6 +213,6 @@ test('fetchSiteSettings treats a non-"site" record the same as no record at all'
     () => fetchSiteSettings(),
   )
 
-  assert.equal(result.missingGroups.length, 9)
+  assert.equal(result.missingGroups.length, 10)
   assert.equal(result.recordId, undefined)
 })

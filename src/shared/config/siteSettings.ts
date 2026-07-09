@@ -23,6 +23,7 @@ const defaultSiteSettings: SiteSettingsData = {
   },
   staticMenuLinks: [],
   imagePresets: {},
+  i18n: { lang: 'en' },
 }
 
 /**
@@ -176,4 +177,9 @@ export function getStaticMenuLinks(position: StaticMenuPosition) {
 // imagePresets
 export function getImagePresets(resource: string): ImagePresetSetting[] {
   return siteSettingsCache.imagePresets[resource] ?? []
+}
+
+// i18n
+export function getLang(): string {
+  return siteSettingsCache.i18n.lang
 }

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {
   buildSystemSiteSettingsRepairPayload,
   getSystemSiteSettingsDefault,
+  mergeSiteSettingsRepairData,
 } from '../src/shared/config/siteSettingsApi.ts'
 import {
   getMissingSystemGroups,
@@ -24,12 +25,47 @@ test('getSystemSiteSettingsDefault returns the real image preset defaults for "i
   })
 })
 
+test('getSystemSiteSettingsDefault returns the default language for "i18n"', () => {
+  assert.deepEqual(getSystemSiteSettingsDefault('i18n'), { lang: 'en' })
+})
+
 test('buildSystemSiteSettingsRepairPayload builds one entry per missing group from system defaults', () => {
   const payload = buildSystemSiteSettingsRepairPayload(['seo', 'ui'])
 
   assert.deepEqual(payload, {
     seo: { metaTitle: '', metaDescription: '' },
     ui: { showPageLoadingModal: false, showPagePreview: false },
+  })
+})
+
+test('mergeSiteSettingsRepairData keeps every existing group and adds the missing ones', () => {
+  const currentData = {
+    seo: { metaTitle: 'Real Title', metaDescription: 'Real Description' },
+    general: { siteName: 'Real Site', homeTitle: 'Real Home', logoUrl: '/logo.png' },
+  }
+
+  const merged = mergeSiteSettingsRepairData(currentData, { i18n: { lang: 'en' } })
+
+  // Regression test: a repair write used to PATCH only the missing groups as
+  // the whole `data` value, which silently wiped `seo`/`general`/etc. on a
+  // real backend record since `data` is a single opaque JSON column, not a
+  // deep-merged resource graph. The merged payload must contain everything.
+  assert.deepEqual(merged, {
+    seo: { metaTitle: 'Real Title', metaDescription: 'Real Description' },
+    general: { siteName: 'Real Site', homeTitle: 'Real Home', logoUrl: '/logo.png' },
+    i18n: { lang: 'en' },
+  })
+})
+
+test('mergeSiteSettingsRepairData treats a missing/malformed current data as empty instead of throwing', () => {
+  assert.deepEqual(mergeSiteSettingsRepairData(undefined, { i18n: { lang: 'en' } }), {
+    i18n: { lang: 'en' },
+  })
+  assert.deepEqual(mergeSiteSettingsRepairData(null, { i18n: { lang: 'en' } }), {
+    i18n: { lang: 'en' },
+  })
+  assert.deepEqual(mergeSiteSettingsRepairData(['not', 'an', 'object'], { i18n: { lang: 'en' } }), {
+    i18n: { lang: 'en' },
   })
 })
 
@@ -60,6 +96,7 @@ test('loadSiteSettings surfaces missing groups/record id; markSystemGroupsRepair
               imagePresets: {
                 article: [{ key: '600x600', width: 600, height: 600 }],
               },
+              i18n: { lang: 'en' },
             },
           },
         ],

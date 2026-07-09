@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { BoxArrowRight } from 'react-bootstrap-icons'
 import { useAdminAuth } from '../auth/useAdminAuth'
 import { SystemSettingsRepairPrompt } from './SystemSettingsRepairPrompt'
@@ -8,6 +9,7 @@ import { IconButton } from './IconButton'
 export function AdminLayout() {
   const { logout, user } = useAdminAuth()
   const [navOpen, setNavOpen] = useState(false)
+  const { t } = useTranslation()
 
   return (
     <div className="admin-app-shell">
@@ -54,7 +56,7 @@ export function AdminLayout() {
 
               <IconButton
                 icon={BoxArrowRight}
-                label="Log out"
+                label={t('nav.logout')}
                 className="btn btn-outline-light mt-4"
                 onClick={logout}
               />

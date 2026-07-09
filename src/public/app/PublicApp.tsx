@@ -2,12 +2,14 @@ import { useEffect, useState } from 'react'
 import { BrowserRouter } from 'react-router-dom'
 import { PublicRouter } from '../routes/PublicRouter'
 import { loadSiteSettings, type SiteSettingsStatus } from '../../shared/config/siteSettings'
+import { initI18n } from '../i18n/i18n'
 
 export function PublicApp() {
   const [status, setStatus] = useState<SiteSettingsStatus>('loading')
 
   useEffect(() => {
     loadSiteSettings()
+      .then(() => initI18n())
       .then(() => setStatus('ready'))
       .catch(() => setStatus('error'))
   }, [])

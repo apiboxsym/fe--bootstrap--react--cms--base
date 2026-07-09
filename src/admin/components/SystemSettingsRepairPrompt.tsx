@@ -7,7 +7,10 @@ import {
   buildSiteSettingIriFromId,
   createSiteSettingsApi,
 } from '../features/siteSettings/siteSettingsApi'
-import { buildSystemSiteSettingsRepairPayload } from '../../shared/config/siteSettingsApi'
+import {
+  buildSystemSiteSettingsRepairPayload,
+  mergeSiteSettingsRepairData,
+} from '../../shared/config/siteSettingsApi'
 import {
   getMissingSystemGroups,
   getSiteSettingsRecordId,
@@ -44,12 +47,28 @@ export function SystemSettingsRepairPrompt() {
 
     try {
       const api = createSiteSettingsApi()
-      const dataPatch = buildSystemSiteSettingsRepairPayload(missingGroups) as JsonValue
+      const missingGroupsDefaults = buildSystemSiteSettingsRepairPayload(missingGroups)
       const recordId = getSiteSettingsRecordId()
 
-      const record = recordId
-        ? await api.update(token, buildSiteSettingIriFromId(recordId), { data: dataPatch })
-        : await api.create(token, { title: 'site', data: dataPatch })
+      let record
+      if (recordId) {
+        // `data` is a single opaque JSON column on the backend, not a
+        // nested API Platform resource graph — merge-patch replaces the
+        // *whole* `data` value instead of deep-merging its keys, so the
+        // full current value has to be fetched and merged client-side
+        // before writing back (see `mergeSiteSettingsRepairData`'s doc
+        // comment — sending only the missing groups silently wiped every
+        // other group already stored on a real backend record).
+        const currentRecord = await api.getOne(token, recordId)
+        const mergedData = mergeSiteSettingsRepairData(
+          currentRecord.data,
+          missingGroupsDefaults,
+        ) as JsonValue
+
+        record = await api.update(token, buildSiteSettingIriFromId(recordId), { data: mergedData })
+      } else {
+        record = await api.create(token, { title: 'site', data: missingGroupsDefaults as JsonValue })
+      }
 
       const nextId = record.id ?? recordId
       if (!nextId) {
