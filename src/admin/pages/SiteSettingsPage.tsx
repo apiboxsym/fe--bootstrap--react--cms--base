@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { ArrowClockwise, ArrowCounterclockwise, PencilSquare, Plus, Trash } from 'react-bootstrap-icons'
 import { createSiteSettingsApi, type SiteSettingRecord } from '../features/siteSettings/siteSettingsApi'
 import {
   isProtectedSiteSetting,
@@ -10,6 +11,7 @@ import { useAdminAuth } from '../auth/useAdminAuth'
 import { useAdminApiErrorHandler } from '../auth/useAdminApiErrorHandler'
 import { Feedback } from '../components/Feedback'
 import { ConfirmModal } from '../components/ConfirmModal'
+import { IconButton, IconLinkButton } from '../components/IconButton'
 
 const statusLabels: Record<number, string> = {
   1: 'New',
@@ -167,9 +169,7 @@ export function SiteSettingsPage() {
           </div>
 
           <div className="d-flex gap-2 align-items-start">
-            <Link className="btn btn-dark" to="/site-settings/create">
-              New setting
-            </Link>
+            <IconLinkButton icon={Plus} label="New setting" className="btn btn-dark" to="/site-settings/create" />
           </div>
         </div>
       </section>
@@ -197,13 +197,12 @@ export function SiteSettingsPage() {
         </div>
 
         <div className="d-flex flex-wrap gap-2 align-items-center mt-3">
-          <button
+          <IconButton
+            icon={ArrowCounterclockwise}
+            label="Reset filters"
             className="btn btn-outline-secondary"
-            type="button"
             onClick={() => setTitleFilter('')}
-          >
-            Reset filters
-          </button>
+          />
           <span className="small text-secondary">
             Results: {loading ? 'Loading...' : visibleRecords.length}
           </span>
@@ -236,24 +235,23 @@ export function SiteSettingsPage() {
                 <th>Status</th>
                 <th>Updated</th>
                 <th className="pe-4 text-end">
-                  <button
+                  <IconButton
+                    icon={ArrowClockwise}
+                    label="Refresh"
                     className="btn btn-sm btn-outline-secondary me-2"
-                    type="button"
                     disabled={loading || deleting}
+                    loading={loading}
                     onClick={() => setReloadNonce((current) => current + 1)}
-                  >
-                    Refresh
-                  </button>
-                  <button
+                  />
+                  <IconButton
+                    icon={Trash}
+                    label="Delete selected"
                     className="btn btn-sm btn-outline-danger"
-                    type="button"
                     disabled={selectedIds.length === 0 || deleting || loading}
                     onClick={() =>
                       requestDelete(records.filter((record) => selectedIds.includes(record['@id'])))
                     }
-                  >
-                    Delete selected
-                  </button>
+                  />
                 </th>
               </tr>
             </thead>
@@ -307,20 +305,21 @@ export function SiteSettingsPage() {
                     <td className="pe-4">
                       <div className="d-flex justify-content-end flex-wrap gap-2">
                         {id ? (
-                          <Link className="btn btn-sm btn-outline-secondary" to={`/site-settings/${id}`}>
-                            Edit
-                          </Link>
+                          <IconLinkButton
+                            icon={PencilSquare}
+                            label="Edit"
+                            className="btn btn-sm btn-outline-secondary"
+                            to={`/site-settings/${id}`}
+                          />
                         ) : null}
 
-                        <button
+                        <IconButton
+                          icon={Trash}
+                          label={protectedRecord ? 'The "site" record cannot be deleted.' : 'Delete'}
                           className="btn btn-sm btn-outline-danger"
-                          type="button"
                           disabled={deleting || loading || protectedRecord}
-                          title={protectedRecord ? 'The "site" record cannot be deleted.' : undefined}
                           onClick={() => requestDelete([record])}
-                        >
-                          Delete
-                        </button>
+                        />
                       </div>
                     </td>
                   </tr>

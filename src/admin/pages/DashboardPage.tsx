@@ -1,13 +1,16 @@
+import { Link } from 'react-router-dom'
 import { useAdminAuth } from '../auth/useAdminAuth'
 
 const dashboardCards = [
   {
     title: 'Articles',
     body: 'Manage the site’s content tree — sections, pages, and external links.',
+    to: '/articles',
   },
   {
     title: 'Site Settings',
     body: 'Configure SEO, menus, pagination, and other site-wide behavior.',
+    to: '/site-settings',
   },
 ]
 
@@ -35,10 +38,10 @@ export function DashboardPage() {
       <section className="row g-4">
         {dashboardCards.map((card) => (
           <div className="col-12 col-xl-4" key={card.title}>
-            <article className="admin-panel admin-metric p-4">
+            <Link to={card.to} className="admin-panel admin-metric admin-metric--link p-4 d-block text-decoration-none">
               <h3 className="h5">{card.title}</h3>
               <p className="text-secondary mb-0">{card.body}</p>
-            </article>
+            </Link>
           </div>
         ))}
       </section>

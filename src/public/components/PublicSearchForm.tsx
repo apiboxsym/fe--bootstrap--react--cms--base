@@ -1,5 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { Search } from 'react-bootstrap-icons'
+import { IconButton } from './IconButton'
 
 export function PublicSearchForm() {
   const navigate = useNavigate()
@@ -26,9 +28,7 @@ export function PublicSearchForm() {
         value={query}
         onChange={(event) => setQuery(event.target.value)}
       />
-      <button className="btn btn-dark" type="submit">
-        Go
-      </button>
+      <IconButton icon={Search} label="Go" className="btn btn-dark" type="submit" />
     </form>
   )
 }

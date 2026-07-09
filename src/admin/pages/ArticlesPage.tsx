@@ -2,6 +2,19 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import {
+  ArrowClockwise,
+  ArrowCounterclockwise,
+  ArrowDown,
+  ArrowUp,
+  ChevronDown,
+  FolderPlus,
+  Lock,
+  PencilSquare,
+  Plus,
+  ThreeDots,
+  Trash,
+} from 'react-bootstrap-icons'
+import {
   createArticlesApi,
   type ArticleRecord,
 } from '../features/articles/articlesApi'
@@ -21,6 +34,7 @@ import { useAdminApiErrorHandler } from '../auth/useAdminApiErrorHandler'
 import { Feedback } from '../components/Feedback'
 import { ConfirmModal } from '../components/ConfirmModal'
 import { ArticlesBulkActionsModal } from '../components/ArticlesBulkActionsModal'
+import { IconButton, IconLinkButton } from '../components/IconButton'
 
 type BreadcrumbItem = {
   id: string
@@ -517,9 +531,12 @@ export function ArticlesPage() {
           </div>
 
           <div className="d-flex gap-2 align-items-start">
-            <Link className="btn btn-dark" to="/articles/new?type=section">
-              New section
-            </Link>
+            <IconLinkButton
+              icon={FolderPlus}
+              label="New section"
+              className="btn btn-dark"
+              to="/articles/new?type=section"
+            />
           </div>
         </div>
       </section>
@@ -674,27 +691,18 @@ export function ArticlesPage() {
         </div>
 
         <div className="d-flex flex-wrap gap-2 align-items-center mt-3">
-          <button
+          <IconButton
+            icon={ArrowCounterclockwise}
+            label="Reset filters"
             className="btn btn-outline-secondary"
-            type="button"
             onClick={() => {
               setListingMode('cursor')
               setFilters(initialFilters)
               setNextPagePath(undefined)
               setSearchParams(currentParentId ? { parentId: currentParentId } : {})
             }}
-          >
-            Reset filters
-          </button>
+          />
           <span className="small text-secondary">{loading ? 'Loading...' : totalItems}</span>
-          <span className="small text-secondary">
-            {listingMode === 'cursor'
-              ? 'cursor pagination via Hydra `view.next`'
-              : 'business order by `position asc`'}
-          </span>
-          <span className="small text-secondary">
-            {currentParentId ? 'children of current section' : 'root sections'}
-          </span>
         </div>
       </section>
 
@@ -729,25 +737,25 @@ export function ArticlesPage() {
                 <th>Status</th>
                 <th>Published</th>
                 <th className="pe-4 text-end">
-                  <button
+                  <IconButton
+                    icon={ArrowClockwise}
+                    label="Refresh"
                     className="btn btn-sm btn-outline-secondary me-2"
-                    type="button"
                     disabled={loading || loadingMore || deleting || !!movingArticleIri}
+                    loading={loading}
                     onClick={() => {
                       setNextPagePath(undefined)
                       setReloadNonce((current) => current + 1)
                     }}
-                  >
-                    Refresh
-                  </button>
-                  <button
+                  />
+                  <IconButton
+                    icon={ThreeDots}
+                    label="Actions"
+                    badge={selectedIds.length}
                     className="btn btn-sm btn-outline-secondary"
-                    type="button"
                     disabled={selectedIds.length === 0 || changingStatus || deleting || loading}
                     onClick={() => setActionsModalOpen(true)}
-                  >
-                    Actions{selectedIds.length > 0 ? ` (${selectedIds.length})` : ''}
-                  </button>
+                  />
                 </th>
               </tr>
             </thead>
@@ -814,51 +822,47 @@ export function ArticlesPage() {
                     <td className="pe-4">
                       <div className="d-flex justify-content-end flex-wrap gap-2">
                         {articleId ? (
-                          <Link
+                          <IconLinkButton
+                            icon={PencilSquare}
+                            label="Edit"
                             className="btn btn-sm btn-outline-secondary"
                             to={`/articles/${articleId}`}
-                          >
-                            Edit
-                          </Link>
+                          />
                         ) : null}
 
-                        <button
+                        <IconButton
+                          icon={Trash}
+                          label="Delete"
                           className="btn btn-sm btn-outline-danger"
-                          type="button"
                           disabled={deleting || loading}
                           onClick={() => requestDelete([article])}
-                        >
-                          Delete
-                        </button>
+                        />
 
                         {isSection && articleId ? (
-                          <button
+                          <IconButton
+                            icon={Plus}
+                            label="Add child"
                             className="btn btn-sm btn-dark"
-                            type="button"
                             onClick={(event) => handleToggleChildMenu(event, articleId)}
-                          >
-                            Add child
-                          </button>
+                          />
                         ) : null}
 
                         {listingMode === 'position' ? (
                           <>
-                            <button
+                            <IconButton
+                              icon={ArrowUp}
+                              label="Up"
                               className="btn btn-sm btn-outline-secondary"
-                              type="button"
                               disabled={loading || movingArticleIri === article['@id']}
                               onClick={() => handleMove(article['@id'], 'up')}
-                            >
-                              Up
-                            </button>
-                            <button
+                            />
+                            <IconButton
+                              icon={ArrowDown}
+                              label="Down"
                               className="btn btn-sm btn-outline-secondary"
-                              type="button"
                               disabled={loading || movingArticleIri === article['@id']}
                               onClick={() => handleMove(article['@id'], 'down')}
-                            >
-                              Down
-                            </button>
+                            />
                           </>
                         ) : null}
                       </div>
@@ -886,18 +890,16 @@ export function ArticlesPage() {
           </div>
 
           {listingMode === 'cursor' && nextPagePath ? (
-            <button
+            <IconButton
+              icon={ChevronDown}
+              label={loadingMore ? 'Loading more...' : 'Load next slice'}
               className="btn btn-dark"
-              type="button"
               onClick={handleLoadMore}
               disabled={loading || loadingMore}
-            >
-              {loadingMore ? 'Loading more...' : 'Load next slice'}
-            </button>
+              loading={loadingMore}
+            />
           ) : listingMode !== 'cursor' ? (
-            <button className="btn btn-dark" type="button" disabled>
-              Cursor navigation disabled
-            </button>
+            <IconButton icon={Lock} label="Cursor navigation disabled" className="btn btn-dark" disabled />
           ) : null}
         </div>
       </section>

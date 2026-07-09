@@ -1,5 +1,20 @@
 import { EditorContent, useEditor } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
+import {
+  ArrowClockwise,
+  ArrowCounterclockwise,
+  DashLg,
+  Eraser,
+  ListOl,
+  ListUl,
+  Paragraph,
+  Quote,
+  TypeBold,
+  TypeH2,
+  TypeH3,
+  TypeItalic,
+  TypeStrikethrough,
+} from 'react-bootstrap-icons'
 
 type RichTextEditorProps = {
   label: string
@@ -39,14 +54,14 @@ export function RichTextEditor({
   const toolbarGroups = [
     [
       {
-        label: 'Undo',
+        icon: ArrowCounterclockwise,
         title: 'Undo',
         active: false,
         disabled: !editor?.can().chain().focus().undo().run(),
         onClick: () => editor?.chain().focus().undo().run(),
       },
       {
-        label: 'Redo',
+        icon: ArrowClockwise,
         title: 'Redo',
         active: false,
         disabled: !editor?.can().chain().focus().redo().run(),
@@ -55,21 +70,21 @@ export function RichTextEditor({
     ],
     [
       {
-        label: 'P',
+        icon: Paragraph,
         title: 'Paragraph',
         active: editor?.isActive('paragraph') ?? false,
         disabled: false,
         onClick: () => editor?.chain().focus().setParagraph().run(),
       },
       {
-        label: 'H2',
+        icon: TypeH2,
         title: 'Heading 2',
         active: editor?.isActive('heading', { level: 2 }) ?? false,
         disabled: false,
         onClick: () => editor?.chain().focus().toggleHeading({ level: 2 }).run(),
       },
       {
-        label: 'H3',
+        icon: TypeH3,
         title: 'Heading 3',
         active: editor?.isActive('heading', { level: 3 }) ?? false,
         disabled: false,
@@ -78,21 +93,21 @@ export function RichTextEditor({
     ],
     [
       {
-        label: 'B',
+        icon: TypeBold,
         title: 'Bold',
         active: editor?.isActive('bold') ?? false,
         disabled: !editor?.can().chain().focus().toggleBold().run(),
         onClick: () => editor?.chain().focus().toggleBold().run(),
       },
       {
-        label: 'I',
+        icon: TypeItalic,
         title: 'Italic',
         active: editor?.isActive('italic') ?? false,
         disabled: !editor?.can().chain().focus().toggleItalic().run(),
         onClick: () => editor?.chain().focus().toggleItalic().run(),
       },
       {
-        label: 'S',
+        icon: TypeStrikethrough,
         title: 'Strike',
         active: editor?.isActive('strike') ?? false,
         disabled: !editor?.can().chain().focus().toggleStrike().run(),
@@ -101,28 +116,28 @@ export function RichTextEditor({
     ],
     [
       {
-        label: 'UL',
+        icon: ListUl,
         title: 'Bullet list',
         active: editor?.isActive('bulletList') ?? false,
         disabled: !editor?.can().chain().focus().toggleBulletList().run(),
         onClick: () => editor?.chain().focus().toggleBulletList().run(),
       },
       {
-        label: 'OL',
+        icon: ListOl,
         title: 'Ordered list',
         active: editor?.isActive('orderedList') ?? false,
         disabled: !editor?.can().chain().focus().toggleOrderedList().run(),
         onClick: () => editor?.chain().focus().toggleOrderedList().run(),
       },
       {
-        label: 'Q',
+        icon: Quote,
         title: 'Blockquote',
         active: editor?.isActive('blockquote') ?? false,
         disabled: !editor?.can().chain().focus().toggleBlockquote().run(),
         onClick: () => editor?.chain().focus().toggleBlockquote().run(),
       },
       {
-        label: 'HR',
+        icon: DashLg,
         title: 'Horizontal rule',
         active: false,
         disabled: !editor?.can().chain().focus().setHorizontalRule().run(),
@@ -131,7 +146,7 @@ export function RichTextEditor({
     ],
     [
       {
-        label: 'Clear',
+        icon: Eraser,
         title: 'Clear formatting',
         active: false,
         disabled: false,
@@ -157,7 +172,7 @@ export function RichTextEditor({
                 disabled={item.disabled}
                 onClick={item.onClick}
               >
-                {item.label}
+                <item.icon aria-hidden="true" />
               </button>
             ))}
           </div>

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { ArrowCounterclockwise, CheckLg, PaletteFill, Trash, XLg } from 'react-bootstrap-icons'
 import { createArticlesApi } from '../features/articles/articlesApi'
 import { createArticleImagesApi } from '../features/articles/articleImagesApi'
 import {
@@ -20,6 +21,7 @@ import { MediaFileUploader } from '../components/media/MediaFileUploader'
 import { Feedback } from '../components/Feedback'
 import { SavingModal } from '../components/SavingModal'
 import { SkinPickerModal } from '../components/SkinPickerModal'
+import { IconButton } from '../components/IconButton'
 import { exportMediaItemsWithBase64 } from '../components/media/mediaExport'
 import type { MediaItem } from '../components/media/mediaTypes'
 import { getImagePresets } from '../../shared/config/siteSettings'
@@ -438,13 +440,12 @@ export function ArticleEditorPage() {
                   {getArticleSkinMeta(formState.type, formState.skin)?.label ??
                     getArticleSkinMeta(formState.type, 'default')?.label}
                 </span>
-                <button
-                  type="button"
+                <IconButton
+                  icon={PaletteFill}
+                  label="Choose skin…"
                   className="btn btn-outline-secondary btn-sm"
                   onClick={() => setSkinModalOpen(true)}
-                >
-                  Choose skin…
-                </button>
+                />
               </div>
             </div>
 
@@ -642,43 +643,45 @@ export function ArticleEditorPage() {
 
             <div className="d-flex flex-column flex-md-row justify-content-between gap-2 align-items-stretch align-items-md-center">
               <div className="d-flex flex-column flex-md-row gap-2">
-                <button
+                <IconButton
+                  icon={XLg}
+                  label="Cancel"
                   className="btn btn-outline-secondary"
-                  type="button"
                   disabled={saving}
                   onClick={() => navigateToArticlesGrid()}
-                >
-                  Cancel
-                </button>
+                />
 
                 {formState.articleIri ? (
-                  <button
+                  <IconButton
+                    icon={Trash}
+                    label="Soft delete"
                     className="btn btn-outline-danger"
-                    type="button"
                     disabled={saving}
                     onClick={handleSoftDelete}
-                  >
-                    Soft delete
-                  </button>
+                  />
                 ) : null}
 
                 {formState.articleIri &&
                 (formState.status === '4' || !!formState.deletedAt.trim()) ? (
-                  <button
+                  <IconButton
+                    icon={ArrowCounterclockwise}
+                    label="Restore article"
                     className="btn btn-outline-success"
-                    type="button"
                     disabled={saving}
                     onClick={handleRestore}
-                  >
-                    Restore article
-                  </button>
+                  />
                 ) : null}
               </div>
 
               <div className="d-flex justify-content-md-end">
-                <button className="btn btn-dark" type="submit" disabled={saving}>
-                  {saving ? 'Saving...' : 'Save'}
-                </button>
+                <IconButton
+                  icon={CheckLg}
+                  label={saving ? 'Saving...' : 'Save'}
+                  className="btn btn-dark"
+                  type="submit"
+                  disabled={saving}
+                  loading={saving}
+                />
               </div>
             </div>
           </form>

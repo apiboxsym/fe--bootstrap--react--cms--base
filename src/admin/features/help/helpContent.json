@@ -15,6 +15,7 @@
       "ui": "Whether a loading modal/spinner shows on the public site while data is in flight, and whether article previews render on their own page.",
       "home": "How many top-level items and how many children per section render as preview cards on the public home page.",
       "pagination": "Page sizes for the articles and article-images collections, and whether the image gallery uses cursor-based pagination."
-    }
+    },
+    "skins": "A separate record (`title: \"skins\"`) whose whole `data` is a `{ sectionSlug: { name } }` map, not one of the 8 system groups above. When creating a new article, its `Skin` field is pre-filled by walking the new article's ancestor section slugs and matching them against this map's keys — the first match's `name` wins. Falls back to `default` when nothing matches or this record doesn't exist."
   }
 }

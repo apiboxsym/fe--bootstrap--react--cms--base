@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
+import { ArrowCounterclockwise, CheckLg, Trash, XLg } from 'react-bootstrap-icons'
 import { createSiteSettingsApi } from '../features/siteSettings/siteSettingsApi'
 import {
   buildRestoreFormState,
@@ -15,6 +16,7 @@ import {
 import { JsonEditorInline } from '../components/jsonEditor'
 import { Feedback } from '../components/Feedback'
 import { SavingModal } from '../components/SavingModal'
+import { IconButton } from '../components/IconButton'
 import { useAdminAuth } from '../auth/useAdminAuth'
 import { useAdminApiErrorHandler } from '../auth/useAdminApiErrorHandler'
 
@@ -225,43 +227,45 @@ export function SiteSettingEditorPage() {
 
             <div className="d-flex flex-column flex-md-row justify-content-between gap-2 align-items-stretch align-items-md-center">
               <div className="d-flex flex-column flex-md-row gap-2">
-                <button
+                <IconButton
+                  icon={XLg}
+                  label="Cancel"
                   className="btn btn-outline-secondary"
-                  type="button"
                   disabled={saving}
                   onClick={() => navigateToGrid()}
-                >
-                  Cancel
-                </button>
+                />
 
                 {formState.siteSettingIri ? (
-                  <button
+                  <IconButton
+                    icon={Trash}
+                    label="Soft delete"
                     className="btn btn-outline-danger"
-                    type="button"
                     disabled={saving}
                     onClick={handleSoftDelete}
-                  >
-                    Soft delete
-                  </button>
+                  />
                 ) : null}
 
                 {formState.siteSettingIri &&
                 (formState.status === '4' || !!formState.deletedAt.trim()) ? (
-                  <button
+                  <IconButton
+                    icon={ArrowCounterclockwise}
+                    label="Restore"
                     className="btn btn-outline-success"
-                    type="button"
                     disabled={saving}
                     onClick={handleRestore}
-                  >
-                    Restore
-                  </button>
+                  />
                 ) : null}
               </div>
 
               <div className="d-flex justify-content-md-end">
-                <button className="btn btn-dark" type="submit" disabled={saving || !dataValid}>
-                  {saving ? 'Saving...' : 'Save'}
-                </button>
+                <IconButton
+                  icon={CheckLg}
+                  label={saving ? 'Saving...' : 'Save'}
+                  className="btn btn-dark"
+                  type="submit"
+                  disabled={saving || !dataValid}
+                  loading={saving}
+                />
               </div>
             </div>
           </form>

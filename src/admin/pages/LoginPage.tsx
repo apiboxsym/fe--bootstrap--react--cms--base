@@ -1,24 +1,19 @@
 import { useState, type FormEvent } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
+import { BoxArrowInRight } from 'react-bootstrap-icons'
 import { useAdminAuth } from '../auth/useAdminAuth'
 import { getAppEnv } from '../../shared/config/env'
 import { Feedback } from '../components/Feedback'
-
-type LocationState = {
-  from?: string
-}
+import { IconButton } from '../components/IconButton'
 
 export function LoginPage() {
   const env = getAppEnv()
   const navigate = useNavigate()
-  const location = useLocation()
   const { login } = useAdminAuth()
   const [email, setEmail] = useState('admin@user.loc')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string>()
   const [submitting, setSubmitting] = useState(false)
-
-  const redirectTo = (location.state as LocationState | null)?.from ?? '/'
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -27,7 +22,7 @@ export function LoginPage() {
 
     try {
       await login({ email, password })
-      navigate(redirectTo, { replace: true })
+      navigate('/', { replace: true })
     } catch (submitError) {
       setError(
         submitError instanceof Error
@@ -82,9 +77,14 @@ export function LoginPage() {
             onClose={() => setError(undefined)}
           />
 
-          <button className="btn btn-dark btn-lg" type="submit" disabled={submitting}>
-            {submitting ? 'Signing in…' : 'Sign in'}
-          </button>
+          <IconButton
+            icon={BoxArrowInRight}
+            label={submitting ? 'Signing in…' : 'Sign in'}
+            className="btn btn-dark btn-lg"
+            type="submit"
+            disabled={submitting}
+            loading={submitting}
+          />
         </form>
       </div>
     </div>

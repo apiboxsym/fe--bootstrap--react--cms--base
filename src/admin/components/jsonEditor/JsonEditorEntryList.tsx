@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { PlusLg } from 'react-bootstrap-icons'
 import {
   addEntryToContainer,
   createDraftEntry,
@@ -8,6 +9,7 @@ import {
   type DraftValue,
 } from './jsonEditorDraft'
 import { JsonEditorEntryRow } from './JsonEditorEntryRow'
+import { IconButton } from '../IconButton'
 
 type NewFieldType = DraftScalarType | DraftContainerType
 
@@ -86,9 +88,7 @@ export function JsonEditorEntryList({ container, mutate, highlightKeys }: JsonEd
           ))}
         </select>
 
-        <button type="button" className="btn btn-sm btn-outline-primary" onClick={handleAdd}>
-          + Add field
-        </button>
+        <IconButton icon={PlusLg} label="Add field" className="btn btn-sm btn-outline-primary" onClick={handleAdd} />
       </div>
     </div>
   )

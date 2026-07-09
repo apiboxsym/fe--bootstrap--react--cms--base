@@ -1,8 +1,7 @@
-import { Navigate, Outlet, useLocation } from 'react-router-dom'
+import { Navigate, Outlet } from 'react-router-dom'
 import { useAdminAuth } from '../auth/useAdminAuth'
 
 export function AdminRoute() {
-  const location = useLocation()
   const { status } = useAdminAuth()
 
   if (status === 'checking') {
@@ -17,13 +16,7 @@ export function AdminRoute() {
   }
 
   if (status !== 'authenticated') {
-    return (
-      <Navigate
-        replace
-        to="/login"
-        state={{ from: `${location.pathname}${location.search}` }}
-      />
-    )
+    return <Navigate replace to="/login" />
   }
 
   return <Outlet />

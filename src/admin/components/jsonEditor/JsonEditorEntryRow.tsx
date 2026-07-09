@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Trash } from 'react-bootstrap-icons'
 import {
   removeEntryById,
   toggleCollapsed,
@@ -9,6 +10,7 @@ import {
 } from './jsonEditorDraft'
 import { JsonEditorEntryList } from './JsonEditorEntryList'
 import { ConfirmModal } from '../ConfirmModal'
+import { IconButton } from '../IconButton'
 
 const scalarTypeOptions: { value: DraftScalarType; label: string }[] = [
   { value: 'string', label: 'String' },
@@ -111,13 +113,12 @@ export function JsonEditorEntryRow({
           </span>
         )}
 
-        <button
-          type="button"
+        <IconButton
+          icon={Trash}
+          label="Delete"
           className="btn btn-sm btn-outline-danger admin-json-editor-row__delete"
           onClick={() => setConfirmOpen(true)}
-        >
-          Delete
-        </button>
+        />
       </div>
 
       {value.kind !== 'scalar' && !value.collapsed ? (

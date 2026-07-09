@@ -14,7 +14,9 @@ import {
   highlightSearchMatch,
   resolveArticleId,
 } from '../features/articles/publicMenuHelpers'
+import { ChevronDown } from 'react-bootstrap-icons'
 import { LoadingModal } from '../components/LoadingModal'
+import { IconButton } from '../components/IconButton'
 import { resolveArticleSkinType, resolveCardView } from '../skins/registry'
 import type { PublicLayoutOutletContext } from '../components/PublicLayout'
 import { getShowPageLoadingModal } from '../../shared/config/siteSettings'
@@ -202,14 +204,14 @@ export function SearchPage() {
 
       {state.nextPath ? (
         <div className="text-center">
-          <button
-            type="button"
+          <IconButton
+            icon={ChevronDown}
+            label={state.loadingMore ? 'Loading…' : 'Load more'}
             className="btn btn-outline-primary"
             onClick={() => void handleLoadMore()}
             disabled={state.loadingMore}
-          >
-            {state.loadingMore ? 'Loading…' : 'Load more'}
-          </button>
+            loading={state.loadingMore}
+          />
         </div>
       ) : null}
     </>

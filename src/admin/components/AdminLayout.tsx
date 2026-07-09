@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
+import { BoxArrowRight } from 'react-bootstrap-icons'
 import { useAdminAuth } from '../auth/useAdminAuth'
 import { SystemSettingsRepairPrompt } from './SystemSettingsRepairPrompt'
+import { IconButton } from './IconButton'
 
 export function AdminLayout() {
   const { logout, user } = useAdminAuth()
@@ -50,13 +52,12 @@ export function AdminLayout() {
                 </NavLink>
               </nav>
 
-              <button
+              <IconButton
+                icon={BoxArrowRight}
+                label="Log out"
                 className="btn btn-outline-light mt-4"
-                type="button"
                 onClick={logout}
-              >
-                Log out
-              </button>
+              />
             </div>
           </aside>
 

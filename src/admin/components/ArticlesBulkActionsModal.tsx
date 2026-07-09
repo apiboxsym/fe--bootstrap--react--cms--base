@@ -1,5 +1,7 @@
 import { useEffect } from 'react'
+import { CheckLg, Trash, XLg } from 'react-bootstrap-icons'
 import { articleStatusOptions } from '../features/articles/articleFormTypes'
+import { IconButton } from './IconButton'
 
 type ArticlesBulkActionsModalProps = {
   open: boolean
@@ -80,14 +82,14 @@ export function ArticlesBulkActionsModal({
                   </option>
                 ))}
               </select>
-              <button
-                type="button"
+              <IconButton
+                icon={CheckLg}
+                label={changingStatus ? 'Applying...' : 'Apply'}
                 className="btn btn-dark text-nowrap"
                 onClick={onApplyStatus}
                 disabled={changingStatus}
-              >
-                {changingStatus ? 'Applying...' : 'Apply'}
-              </button>
+                loading={changingStatus}
+              />
             </div>
           </div>
 
@@ -95,20 +97,17 @@ export function ArticlesBulkActionsModal({
 
           <div>
             <div className="form-label mb-2">Delete</div>
-            <button
-              type="button"
+            <IconButton
+              icon={Trash}
+              label="Delete selected"
               className="btn btn-outline-danger w-100"
               onClick={onRequestDelete}
-            >
-              Delete selected
-            </button>
+            />
           </div>
         </div>
 
         <div className="admin-feedback-modal__footer">
-          <button type="button" className="btn btn-outline-secondary" onClick={onClose}>
-            Close
-          </button>
+          <IconButton icon={XLg} label="Close" className="btn btn-outline-secondary" onClick={onClose} />
         </div>
       </div>
     </div>

@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
+import { CheckLg, XLg } from 'react-bootstrap-icons'
 import { fromJson, toJson, validateDraft, type DraftValue, type JsonValue } from './jsonEditorDraft'
 import { JsonEditorEntryList } from './JsonEditorEntryList'
+import { IconButton } from '../IconButton'
 
 export type JsonEditorModalProps = {
   open: boolean
@@ -80,12 +82,14 @@ export function JsonEditorModal({ open, title = 'Edit JSON', value, onSave, onCa
         </div>
 
         <div className="admin-json-editor-modal__footer">
-          <button type="button" className="btn btn-outline-secondary" onClick={onCancel}>
-            Cancel
-          </button>
-          <button type="button" className="btn btn-dark" disabled={!isValid} onClick={handleSave}>
-            Save
-          </button>
+          <IconButton icon={XLg} label="Cancel" className="btn btn-outline-secondary" onClick={onCancel} />
+          <IconButton
+            icon={CheckLg}
+            label="Save"
+            className="btn btn-dark"
+            disabled={!isValid}
+            onClick={handleSave}
+          />
         </div>
       </div>
     </div>

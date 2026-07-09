@@ -27,6 +27,7 @@
     "bootstrap": "^5.3.8",
     "flatpickr": "^4.6.13",
     "react": "^19.2.7",
+    "react-bootstrap-icons": "^1.11.6",
     "react-dom": "^19.2.7",
     "react-router-dom": "^7.9.4",
     "yet-another-react-lightbox": "^3.32.0"

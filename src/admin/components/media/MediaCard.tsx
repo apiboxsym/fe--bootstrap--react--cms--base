@@ -1,5 +1,7 @@
 import type { DragEvent } from 'react'
+import { Star, StarFill, Trash } from 'react-bootstrap-icons'
 import type { ImageVariant, MediaItem } from './mediaTypes'
+import { IconButton } from '../IconButton'
 
 type MediaCardProps = {
   item: MediaItem
@@ -65,13 +67,12 @@ export function MediaCard({
           <div className="progress-bar progress-bar-striped progress-bar-animated" style={{ width: '100%' }} />
         </div>
         {showDeleteButton && (
-          <button
-            type="button"
+          <IconButton
+            icon={Trash}
+            label="Delete"
             className="btn btn-sm btn-outline-danger w-100 mt-2"
             onClick={() => onDelete(item.clientId)}
-          >
-            Delete
-          </button>
+          />
         )}
       </div>
     )
@@ -84,13 +85,12 @@ export function MediaCard({
           <span className="text-danger small px-2 text-center">{item.error ?? 'Invalid image'}</span>
         </div>
         {showDeleteButton && (
-          <button
-            type="button"
+          <IconButton
+            icon={Trash}
+            label="Delete"
             className="btn btn-sm btn-outline-danger w-100 mt-2"
             onClick={() => onDelete(item.clientId)}
-          >
-            Delete
-          </button>
+          />
         )}
       </div>
     )
@@ -121,14 +121,13 @@ export function MediaCard({
       </button>
 
       {showMainSelector && (
-        <button
-          type="button"
+        <IconButton
+          icon={item.isMain ? StarFill : Star}
+          label={item.isMain ? 'Main image' : 'Set as main'}
           className={`btn btn-sm w-100 mt-2 ${item.isMain ? 'btn-warning' : 'btn-outline-secondary'}`}
           onClick={() => onSetMain(item.clientId)}
           disabled={disabled}
-        >
-          {item.isMain ? '★ Main image' : '☆ Set as main'}
-        </button>
+        />
       )}
 
       {showDescription && (
@@ -143,14 +142,13 @@ export function MediaCard({
       )}
 
       {showDeleteButton && (
-        <button
-          type="button"
+        <IconButton
+          icon={Trash}
+          label="Delete"
           className="btn btn-sm btn-outline-danger w-100 mt-2"
           onClick={() => onDelete(item.clientId)}
           disabled={disabled}
-        >
-          Delete
-        </button>
+        />
       )}
     </div>
   )

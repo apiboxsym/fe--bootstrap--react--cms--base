@@ -1,3 +1,32 @@
+2026-07-09 14:24 EEST
+## Help: Documented The `skins` Site Setting
+
+- Added a `skins` entry alongside `System Settings` under `Site Settings` in `src/admin/features/help/helpContent.json` — explains the separate `title: "skins"` `SiteSetting` record (`{ sectionSlug: { name } }` map) used to auto-assign a new article's skin from its ancestor section slugs, falling back to `default`. Not one of the 8 system groups, so kept as its own sibling entry rather than folded into `System Settings`.
+- Verified `tsc -b`/lint/150 tests pass; verified live that the new "skins" accordion item appears under "Site Settings" and expands to show the description text.
+
+2026-07-09 14:17 EEST
+## Articles Grid: Removed The Mode/Scope Toolbar Text
+
+- Removed the two remaining value spans next to the results count in `ArticlesPage.tsx`'s toolbar — "cursor pagination via Hydra `view.next`" / "business order by `position asc`" (listing mode) and "root sections" / "children of current section" (scope). The `Results:`/`Mode:`/`Scope:` label prefixes were already dropped in an earlier entry; this removes the values themselves too, leaving only the row count.
+- Verified `tsc -b`/lint/150 tests pass.
+
+2026-07-09 14:10 EEST
+## Icon Button Sweep: Button Text → Icon + Tooltip, Both Apps
+
+- Added `react-bootstrap-icons` — no icon library existed in the project before. Full breakdown and icon mapping table in `tasks/icon-button-sweep-spec.md`.
+- Every `.btn`-styled button/link across both apps now shows an icon with the former visible text moved into `title`/`aria-label` instead — a native browser tooltip. Roughly 50 buttons across 15+ files: `AdminLayout.tsx` (Log out), `DashboardPage.tsx` cards (already links from the previous entry, unaffected here), `ArticlesPage.tsx`/`SiteSettingsPage.tsx` (New/Reset filters/Refresh/Actions/Edit/Delete/Add child/Up/Down/Load next slice), `ArticleEditorPage.tsx`/`SiteSettingEditorPage.tsx` (Choose skin/Cancel/Soft delete/Restore/Save), `LoginPage.tsx` (Sign in), `RichTextEditor.tsx`'s whole toolbar (Undo/Redo/Paragraph/H2/H3/Bold/Italic/Strike/lists/Quote/HR/Clear — already had `title` set, just dropped the visible glyph/letter labels), `MediaCard.tsx` (Delete, Set-as-main star toggle), `JsonEditorEntryList.tsx`/`JsonEditorEntryRow.tsx`/`JsonEditorModal.tsx` (Add field/Delete/Cancel/Save), `ArticlesBulkActionsModal.tsx` (Apply/Delete selected/Close), and the public site's search "Go" button plus both "Load more" buttons (`ContentPage.tsx`/`SearchPage.tsx`).
+- Loading-state buttons (Save→Saving, Sign in→Signing in, Refresh, Load more→Loading) swap their icon for a Bootstrap `spinner-border spinner-border-sm` (pure CSS, no JS bundle) while busy, rather than just disabling with a static icon — confirmed decision.
+- **Deliberately excluded**: `ConfirmModal.tsx`/`FeedbackModal.tsx` — reused everywhere to confirm destructive actions (delete, etc.) — keep their `Cancel`/`Confirm`/`Close` text buttons; a text label reduces the risk of an accidental click on a destructive confirmation more than an icon would, and this was confirmed explicitly before starting the sweep. Also excluded: already icon-only controls (hamburger toggles, `▸`/`▾` collapse toggles, `btn-close`), `.nav-link` navigation items (Dashboard/Articles/Settings/Help — primary navigation, not actions), and the floating "Add child" type-choice menu (`Section`/`Page`/`External URL` — entity-type names, not verbs, and not `.btn`-styled to begin with).
+- New `src/admin/components/IconButton.tsx` (`IconButton` — renders a `<button>`, `loading`/`badge` support; `IconLinkButton` — same tooltip contract for `.btn`-styled `Link`s) and a smaller public-only copy `src/public/components/IconButton.tsx` (no `badge`, admin-only need) — duplicated rather than shared, matching the existing `admin`/`public` boundary convention already established for `LoadingModal.tsx`.
+- Verified `tsc -b`/lint/150 tests and both app builds pass (bundle size grew modestly — `react-bootstrap-icons` tree-shakes to only the icons actually imported). Verified live in a headless browser with real screenshots across Dashboard, Articles grid (confirmed the `Actions` button's count badge renders correctly once a row is selected), Article editor (toolbar/gallery/footer), Site Settings grid, and the public site — tooltips return the right text on hover, icons render correctly-sized and centered, no visual regressions.
+
+2026-07-09 13:24 EEST
+## Dashboard Cards Are Now Links; Login Always Lands On The Dashboard
+
+- `DashboardPage.tsx`'s `Articles`/`Site Settings` cards are now `Link`s to `/articles`/`/site-settings` instead of inert `<article>`s (new `.admin-metric--link` — inherits text color, subtle lift/shadow on hover/focus so it reads as clickable).
+- `LoginPage.tsx` no longer reads `location.state.from` to return the admin to whatever route they were bounced from when their session expired — it always `navigate('/', { replace: true })` after a successful login. `AdminRoute.tsx`'s redirect-to-`/login` no longer sets that now-unused `state` either.
+- Verified `tsc -b`/lint/150 tests and both builds pass; verified live in a headless browser (mocked admin session) that clicking each dashboard card navigates to the right grid.
+
 2026-07-09 13:14 EEST
 ## Fix: Responsive Nav Toggle Button Was Invisible In Both Apps
 
