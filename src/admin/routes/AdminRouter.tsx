@@ -6,6 +6,7 @@ import { DashboardPage } from '../pages/DashboardPage'
 import { ArticlesPage } from '../pages/ArticlesPage'
 import { SiteSettingsPage } from '../pages/SiteSettingsPage'
 import { SiteSettingEditorPage } from '../pages/SiteSettingEditorPage'
+import { HelpPage } from '../pages/HelpPage'
 import { LoginPage } from '../pages/LoginPage'
 
 const ArticleEditorPage = lazy(() =>
@@ -54,6 +55,7 @@ export function AdminRouter() {
           <Route path="/site-settings/create" element={<SiteSettingEditorPage />} />
           <Route path="/site-settings/:id" element={<SiteSettingEditorPage />} />
           <Route path="/site-settings/:id/edit" element={<SiteSettingEditorPage />} />
+          <Route path="/help" element={<HelpPage />} />
         </Route>
       </Route>
       <Route path="*" element={<Navigate replace to="/" />} />

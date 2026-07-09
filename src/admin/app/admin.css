@@ -20,6 +20,31 @@
   background: rgba(255, 255, 255, 0.08);
 }
 
+.admin-sidebar__toggle {
+  /* Bootstrap scopes these two custom properties to `.navbar`, which this
+     hand-rolled toggle (no Bootstrap JS, see the responsive-nav spec) never
+     wraps in — set them locally so the icon/border actually render instead
+     of resolving to nothing. */
+  --bs-navbar-toggler-border-color: rgba(248, 244, 235, 0.5);
+  --bs-navbar-toggler-icon-bg: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='rgba(248, 244, 235, 0.9)' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e");
+  display: none;
+  flex-shrink: 0;
+}
+
+@media (max-width: 991.98px) {
+  .admin-sidebar__toggle {
+    display: inline-flex;
+  }
+
+  .admin-sidebar__nav-wrapper {
+    display: none;
+  }
+
+  .admin-sidebar__nav-wrapper.show {
+    display: block;
+  }
+}
+
 .admin-panel {
   background: var(--admin-panel);
   border: 1px solid var(--app-border);
@@ -560,10 +585,41 @@
   margin-top: 0.25rem;
 }
 
-.admin-json-editor-demo-output {
-  padding: 0.75rem 1rem;
-  border-radius: 0.5rem;
-  background: rgba(19, 42, 51, 0.05);
-  white-space: pre-wrap;
-  word-break: break-word;
+.admin-help-accordion-item {
+  border-bottom: 1px solid var(--app-border);
+}
+
+.admin-help-accordion-item:last-child {
+  border-bottom: none;
+}
+
+.admin-help-accordion-item__header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.75rem 0;
+  background: none;
+  border: none;
+  text-align: left;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.admin-help-accordion-item__toggle {
+  flex-shrink: 0;
+  width: 1rem;
+  text-align: center;
+}
+
+.admin-help-accordion-item__body {
+  padding: 0 0 0.75rem 1.5rem;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.admin-help-accordion .admin-help-accordion {
+  margin-left: 1rem;
+  padding-left: 0.75rem;
+  border-left: 2px solid rgba(12, 108, 104, 0.15);
 }

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { createArticlesApi } from '../features/articles/articlesApi'
 import { createArticleImagesApi } from '../features/articles/articleImagesApi'
 import {
@@ -50,6 +50,8 @@ const articleTypeLabels: Record<'page' | 'section' | 'external_url', string> = {
   section: 'Section',
   external_url: 'External URL',
 }
+
+type AncestorCrumb = { id: string; title: string }
 
 function resolveRequestedType(requestedType: string | null) {
   return requestedType === 'page' ||
@@ -114,7 +116,7 @@ export function ArticleEditorPage() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string>()
   const [skinModalOpen, setSkinModalOpen] = useState(false)
-  const [parentTitleChain, setParentTitleChain] = useState<string[]>([])
+  const [ancestorChain, setAncestorChain] = useState<AncestorCrumb[]>([])
 
   function navigateToArticlesGrid(notice?: string) {
     const storedGridContext = readStoredArticlesGridContext()
@@ -151,7 +153,7 @@ export function ArticleEditorPage() {
       if (!parentId) {
         setLoading(false)
         setFormState({ ...baseFormState, skin: DEFAULT_AUTO_ASSIGNED_SKIN })
-        setParentTitleChain([])
+        setAncestorChain([])
         return
       }
 
@@ -173,9 +175,15 @@ export function ArticleEditorPage() {
           const resolvedSkin = resolveAutoAssignedSkin(skinsConfig, parentChain)
 
           setFormState((current) => ({ ...current, skin: resolvedSkin }))
-          setParentTitleChain([
-            ...(parentRecord.parentChain ?? []).map((ancestor) => ancestor.title),
-            parentRecord.title,
+          setAncestorChain([
+            ...(parentRecord.parentChain ?? []).map((ancestor) => ({
+              id: ancestor.id,
+              title: ancestor.title,
+            })),
+            {
+              id: parentRecord.id ?? parentRecord['@id'].split('/').pop() ?? '',
+              title: parentRecord.title,
+            },
           ])
         })
         .catch(() => {
@@ -183,7 +191,7 @@ export function ArticleEditorPage() {
           // rather than blocking the create form with an error banner.
           if (!cancelledNew) {
             setFormState((current) => ({ ...current, skin: DEFAULT_AUTO_ASSIGNED_SKIN }))
-            setParentTitleChain([])
+            setAncestorChain([])
           }
         })
         .finally(() => {
@@ -214,6 +222,12 @@ export function ArticleEditorPage() {
           ...createArticleFormState(article),
           images: imagesResponse.member.map(mapArticleImageRecordToMediaItem),
         })
+        setAncestorChain(
+          (article.parentChain ?? []).map((ancestor) => ({
+            id: ancestor.id,
+            title: ancestor.title,
+          })),
+        )
       })
       .catch((loadError) => {
         if (!cancelled) {
@@ -349,10 +363,17 @@ export function ArticleEditorPage() {
     <div className="d-grid gap-4">
       <section className="admin-panel p-4 p-lg-5">
         <div>
-          <h2 className="h3 mb-2">
-            {articleId
-              ? 'Edit article'
-              : `Create ${[...parentTitleChain, articleTypeLabels[formState.type]].join(' > ')}`}
+          <h2 className="h3 mb-2 d-flex flex-wrap align-items-center gap-2">
+            <span>{articleId ? 'Edit' : 'Create'}</span>
+            {ancestorChain.map((crumb) => (
+              <span className="d-flex align-items-center gap-2" key={crumb.id}>
+                <Link className="text-decoration-none" to={`/articles?parentId=${crumb.id}`}>
+                  {crumb.title}
+                </Link>
+                <span className="text-secondary">{'>'}</span>
+              </span>
+            ))}
+            <span>{articleId ? formState.title || 'article' : articleTypeLabels[formState.type]}</span>
           </h2>
         </div>
       </section>

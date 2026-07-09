@@ -154,11 +154,7 @@ export function SiteSettingEditorPage() {
     <div className="d-grid gap-4">
       <section className="admin-panel p-4 p-lg-5">
         <div>
-          <p className="text-uppercase small text-secondary mb-2">Site Settings</p>
           <h2 className="h3 mb-2">{id ? 'Edit site setting' : 'Create site setting'}</h2>
-          <p className="text-secondary mb-0">
-            One DB record per row. `title` is unique across all records.
-          </p>
         </div>
       </section>
 

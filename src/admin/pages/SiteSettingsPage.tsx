@@ -11,14 +11,6 @@ import { useAdminApiErrorHandler } from '../auth/useAdminApiErrorHandler'
 import { Feedback } from '../components/Feedback'
 import { ConfirmModal } from '../components/ConfirmModal'
 
-const statusOptions = [
-  { value: '', label: 'Any status' },
-  { value: '1', label: 'New' },
-  { value: '2', label: 'Active' },
-  { value: '3', label: 'In review' },
-  { value: '4', label: 'Deleted' },
-]
-
 const statusLabels: Record<number, string> = {
   1: 'New',
   2: 'Active',
@@ -58,7 +50,6 @@ export function SiteSettingsPage() {
   const [reloadNonce, setReloadNonce] = useState(0)
   const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [titleFilter, setTitleFilter] = useState('')
-  const [statusFilter, setStatusFilter] = useState('')
   const [pendingDeleteTargets, setPendingDeleteTargets] = useState<SiteSettingRecord[] | null>(null)
 
   useEffect(() => {
@@ -116,9 +107,7 @@ export function SiteSettingsPage() {
   }, [handleApiError, reloadNonce, siteSettingsApi, token])
 
   const visibleRecords = records.filter((record) => {
-    const matchesTitle = !titleFilter.trim() || record.title.toLowerCase().includes(titleFilter.trim().toLowerCase())
-    const matchesStatus = !statusFilter || String(record.status ?? '') === statusFilter
-    return matchesTitle && matchesStatus
+    return !titleFilter.trim() || record.title.toLowerCase().includes(titleFilter.trim().toLowerCase())
   })
 
   const selectableIds = visibleRecords
@@ -174,12 +163,7 @@ export function SiteSettingsPage() {
       <section className="admin-panel p-4 p-lg-5">
         <div className="d-flex flex-column flex-xl-row gap-3 justify-content-between align-items-xl-end">
           <div>
-            <p className="text-uppercase small text-secondary mb-2">Site Settings</p>
             <h2 className="h3 mb-2">Configuration records</h2>
-            <p className="text-secondary mb-0">
-              Each row is one DB record (`title`/`data`). The `site` record feeds the live public and
-              admin apps at bootstrap — it's protected from deletion here.
-            </p>
           </div>
 
           <div className="d-flex gap-2 align-items-start">
@@ -210,34 +194,13 @@ export function SiteSettingsPage() {
               type="text"
             />
           </div>
-
-          <div className="col-12 col-md-6 col-xl-3">
-            <label className="form-label" htmlFor="site-setting-status">
-              Status
-            </label>
-            <select
-              id="site-setting-status"
-              className="form-select"
-              value={statusFilter}
-              onChange={(event) => setStatusFilter(event.target.value)}
-            >
-              {statusOptions.map((option) => (
-                <option key={option.value || 'all'} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </div>
         </div>
 
         <div className="d-flex flex-wrap gap-2 align-items-center mt-3">
           <button
             className="btn btn-outline-secondary"
             type="button"
-            onClick={() => {
-              setTitleFilter('')
-              setStatusFilter('')
-            }}
+            onClick={() => setTitleFilter('')}
           >
             Reset filters
           </button>

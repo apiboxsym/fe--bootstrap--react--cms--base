@@ -1,0 +1,20 @@
+{
+  "Articles": {
+    "Overview": "Articles are the site's content tree — sections, pages, and external links, nested arbitrarily deep. Sections group child articles; pages hold real content; external links point off-site and never render their own page.",
+    "Listing modes": "The grid supports two modes: cursor listing (default, follows the backend's Hydra `view.next` paging) and position order (drag-free up/down reordering, used for controlling display order among siblings).",
+    "Soft delete": "Deleting an article never removes it from the database — it's marked with a `Deleted` status and a `deletedAt` timestamp. Deleting a section also soft-deletes every descendant beneath it."
+  },
+  "Site Settings": {
+    "Overview": "One DB record (title/data) holds every site-wide setting the public and admin apps read at bootstrap. The record titled `site` is the live one both apps depend on — it can't be deleted from the grid.",
+    "System Settings": {
+      "seo": "Meta title and meta description shown on the public home page and used as a fallback wherever a page doesn't set its own.",
+      "footer": "Optional footer copyright line and whether social links are shown in the public footer.",
+      "urls": "Whether section and page URLs use their short (single-segment) form or the full nested-ancestor path.",
+      "general": "Site name, home page title, and logo URL — the public app's basic branding.",
+      "menu": "Vertical menu display mode: the full nested tree, or a route-driven accordion drill-down.",
+      "ui": "Whether a loading modal/spinner shows on the public site while data is in flight, and whether article previews render on their own page.",
+      "home": "How many top-level items and how many children per section render as preview cards on the public home page.",
+      "pagination": "Page sizes for the articles and article-images collections, and whether the image gallery uses cursor-based pagination."
+    }
+  }
+}

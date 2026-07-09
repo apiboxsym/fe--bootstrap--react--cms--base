@@ -71,6 +71,31 @@
   line-height: 1;
 }
 
+.public-navbar__toggle {
+  /* Bootstrap scopes these two custom properties to `.navbar`, which this
+     hand-rolled toggle (no Bootstrap JS, see the responsive-nav spec) never
+     wraps in — set them locally so the icon/border actually render instead
+     of resolving to nothing. */
+  --bs-navbar-toggler-border-color: rgba(19, 42, 51, 0.25);
+  --bs-navbar-toggler-icon-bg: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='rgba(19, 42, 51, 0.75)' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e");
+  display: none;
+}
+
+@media (max-width: 991.98px) {
+  .public-navbar__toggle {
+    display: inline-flex;
+  }
+
+  .public-navbar__menu-wrapper {
+    display: none;
+    width: 100%;
+  }
+
+  .public-navbar__menu-wrapper.show {
+    display: block;
+  }
+}
+
 .public-nav__dropdown {
   position: absolute;
   top: 100%;

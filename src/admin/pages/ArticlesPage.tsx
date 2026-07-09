@@ -509,8 +509,7 @@ export function ArticlesPage() {
       <section className="admin-panel p-4 p-lg-5">
         <div className="d-flex flex-column flex-xl-row gap-3 justify-content-between align-items-xl-end">
           <div>
-            <p className="text-uppercase small text-secondary mb-2">Articles</p>
-            <h2 className="h3 mb-2">Reference CRUD resource</h2>
+            <h2 className="h3 mb-2">Articles</h2>
             <p className="text-secondary mb-0">
               The first admin resource is now wired to the protected article
               collection. Editor flows live on dedicated routes.
@@ -687,17 +686,14 @@ export function ArticlesPage() {
           >
             Reset filters
           </button>
+          <span className="small text-secondary">{loading ? 'Loading...' : totalItems}</span>
           <span className="small text-secondary">
-            Results: {loading ? 'Loading...' : totalItems}
-          </span>
-          <span className="small text-secondary">
-            Mode:{' '}
             {listingMode === 'cursor'
               ? 'cursor pagination via Hydra `view.next`'
               : 'business order by `position asc`'}
           </span>
           <span className="small text-secondary">
-            Scope: {currentParentId ? 'children of current section' : 'root sections'}
+            {currentParentId ? 'children of current section' : 'root sections'}
           </span>
         </div>
       </section>
@@ -885,7 +881,7 @@ export function ArticlesPage() {
         <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 p-4 border-top">
           <div className="small text-secondary">
             {articles.length > 0
-              ? `Loaded ${articles.length} of ${totalItems} articles`
+              ? `Loaded ${articles.length}${typeof totalItems === 'number' ? ` of ${totalItems}` : ''} articles`
               : 'No loaded articles yet'}
           </div>
 
